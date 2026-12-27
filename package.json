@@ -1,0 +1,10 @@
+{
+  "name": "@microwavedev/app-master",
+  "version": "0.1.0",
+  "description": "Offline dialogue fixtures and bounded tool scenarios with explicit adapters",
+  "type": "module",
+  "exports": "./index.js",
+  "files": ["index.js", "loop.js", "record.js"],
+  "engines": { "node": ">=22" },
+  "scripts": { "test": "node --test" }
+}
