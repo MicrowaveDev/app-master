@@ -1,0 +1,797 @@
+import React, { useEffect, useLayoutEffect, useRef, useState } from 'react'
+import { screenIndex, stepScreen } from './review.js'
+import {
+  maxBytes,
+  serialize,
+  readFeedback,
+  validateRevision,
+  approval,
+  readMarks,
+  status,
+  invalidate,
+} from './studio-state.js'
+
+function icon(path) {
+  return function Icon({ size = 18 }) {
+    return (
+      <svg
+        aria-hidden="true"
+        width={size}
+        height={size}
+        viewBox="0 0 24 24"
+        fill="none"
+        stroke="currentColor"
+        strokeWidth="2"
+        strokeLinecap="round"
+        strokeLinejoin="round"
+      >
+        <path d={path} />
+      </svg>
+    )
+  }
+}
+const PanelsTopLeft = icon('M3 4H21V20H3ZM3 9H21M9 9V20')
+const Monitor = icon('M2 3H22V17H2ZM12 17V21M8 21H16')
+const Smartphone = icon('M6 2H18V22H6ZM11 18H13')
+const PencilLine = icon('M3 21L4 16L17 3L21 7L8 20ZM14 21H21')
+const MessageSquare = icon('M3 4H21V17H9L3 21Z')
+const X = icon('M5 5L19 19M5 19L19 5')
+const Download = icon('M12 3V16M6 10L12 16L18 10M3 16V21H21V16')
+const Upload = icon('M12 16V3M6 9L12 3L18 9M3 16V21H21V16')
+const ChevronLeft = icon('M15 5L8 12L15 19')
+const ChevronRight = icon('M9 5L16 12L9 19')
+const RotateCcw = icon('M3 4V10H9M3 10A9 9 0 1 1 5 18')
+const Undo2 = icon('M9 4L3 10L9 16M3 10H15Q21 10 21 16V20')
+const Share2 = icon('M9 15L15 9M11 6L14 3A5 5 0 0 1 21 10L18 13M6 11L3 14A5 5 0 0 0 10 21L13 18')
+
+const attributes = { review: 'data-review-id', test: 'data-testid', id: 'id' }
+function locate(doc, target) {
+  const index = target.indexOf(':')
+  const type = target.slice(0, index),
+    value = target.slice(index + 1)
+  if (type === 'path') {
+    if (!/^\d+(?:\.\d+)*$/.test(value)) return
+    return value.split('.').reduce((el, i) => el?.children[i], doc.documentElement)
+  }
+  const matches = doc.querySelectorAll('[' + attributes[type] + '="' + CSS.escape(value) + '"]')
+  if (matches.length === 1) return matches[0]
+}
+function identify(node) {
+  for (let el = node; el; el = el.parentElement) {
+    for (const [type, attr] of Object.entries(attributes)) {
+      const value = el.getAttribute(attr)
+      if (!value || el === node.ownerDocument.body || el === node.ownerDocument.documentElement) continue
+      if (type === 'id' && el !== node) continue
+      const target = type + ':' + value
+      if (locate(node.ownerDocument, target) === el) return target
+    }
+  }
+  const path = []
+  for (let el = node; el.parentElement; el = el.parentElement)
+    path.unshift(Array.prototype.indexOf.call(el.parentElement.children, el))
+  return 'path:' + path.join('.')
+}
+
+export function ReviewStudio(props) {
+  const { project, revision, title, storageKey, src, srcDoc } = props
+  validateRevision(revision)
+  if (!project || !title || !storageKey || (!src && !srcDoc) || (src && srcDoc))
+    throw new TypeError('Expected project, title, storageKey and one preview source')
+  return <Shell key={JSON.stringify([project, revision, storageKey, src])} {...props} />
+}
+
+function Shell({
+  project,
+  revision,
+  title,
+  storageKey,
+  srcDoc,
+  src,
+  fileName = 'feedback.json',
+  network: hasNetwork = true,
+  allowApproval = true,
+  feedbackLabel = title,
+}) {
+  const frame = useRef(),
+    dialog = useRef(),
+    input = useRef()
+  const [groups, groupsSet] = useState([]),
+    [id, setId] = useState(''),
+    [panel, setPanel] = useState(''),
+    [edit, setEdit] = useState(false),
+    [word, setWord] = useState(''),
+    [draft, setDraft] = useState(''),
+    [width, size] = useState('100%'),
+    [q, search] = useState(''),
+    [info, say] = useState('')
+  const [network, setNetwork] = useState('instant')
+  const [picking, setPicking] = useState(false),
+    [target, setTarget] = useState('')
+  const [storageBlocked, block] = useState(false),
+    [saved, setSaved] = useState(true)
+  const [data, setData] = useState(() => Object.create(null))
+  const [marks, setMarks] = useState({}),
+    [marksBlocked, blockMarks] = useState(false)
+  const marksKey = 'review-studio.approvals.' + JSON.stringify([project, storageKey])
+  const { titles, ids: keys } = screenIndex(groups),
+    i = keys.indexOf(id)
+  const current = data[id] || {},
+    changes = current.changes || {},
+    comments = current.comments || []
+  const decisionsVisible = () => allowApproval && !storageBlocked && !conflict && saved && !marksBlocked
+  const screenStatus = key => status(marks[key], revision, data[key])
+  const win = () => frame.current?.contentWindow
+  const timer = useRef()
+  function tell(s) {
+    say(s)
+    clearTimeout(timer.current)
+    timer.current = setTimeout(() => say(''), 3500)
+  }
+  function commit(value) {
+    const next = { ...data }
+    if (value.note || Object.keys(value.changes || {}).length || value.comments?.length) next[id] = value
+    else delete next[id]
+    return persist(next, id)
+  }
+  // Storage events arrive asynchronously. Recheck the raw value synchronously before writing,
+  // including after a blocking owner confirmation or an asynchronous file read.
+  const baseline = useRef(null)
+  const [conflict, setConflict] = useState(false)
+  const conflicted = useRef(false)
+  function currentStorage() {
+    if (conflicted.current || storageBlocked) return false
+    try {
+      if (localStorage.getItem(storageKey) === baseline.current) return true
+      conflicted.current = true
+      setConflict(true)
+    } catch {
+      block(true)
+    }
+    return false
+  }
+  useLayoutEffect(() => {
+    function sync(event) {
+      if (!registry.current.length) return
+      if (event.key === storageKey || event.key === null) currentStorage()
+      if (event.key === marksKey || event.key === null) {
+        try {
+          setMarks(readMarks(localStorage.getItem(marksKey)))
+        } catch {
+          blockMarks(true)
+        }
+      }
+    }
+    window.addEventListener('storage', sync)
+    return () => window.removeEventListener('storage', sync)
+  }, [storageKey, marksKey, storageBlocked])
+  function updateMarks(transform) {
+    if (marksBlocked || !currentStorage()) return false
+    try {
+      const previous = readMarks(localStorage.getItem(marksKey))
+      const next = transform(previous)
+      if (Object.keys(next).length) localStorage.setItem(marksKey, JSON.stringify(next))
+      setMarks(next)
+      return true
+    } catch {
+      blockMarks(true)
+      return false
+    }
+  }
+  function persist(next, screenId) {
+    try {
+      const { local, file } = serialize(project, next)
+      const checked = readFeedback(file, { project, ids: keys })
+      updateMarks((previous) => invalidate(previous, screenId))
+      if (currentStorage()) {
+        try {
+          localStorage.setItem(storageKey, local)
+          baseline.current = local
+          setSaved(true)
+        } catch {
+          setSaved(false)
+        }
+      }
+      setData(checked)
+      return true
+    } catch (error) {
+      tell(
+        error instanceof RangeError
+          ? 'Лимит 500 000 байт. Последнее изменение не применено. Сократите правки.'
+          : 'Не удалось применить правку. Проверьте текст.',
+      )
+      return false
+    }
+  }
+  function open(name) {
+    search('')
+    say('')
+    setPanel(name)
+  }
+  function jump(k) {
+    if (!Object.hasOwn(titles, k)) return
+    setPanel('')
+    setEdit(false)
+    setPicking(false)
+    setTarget('')
+    win()?.jump(k)
+  }
+  // register and scene may both run before React flushes the first update.
+  const registry = useRef([]),
+    latest = useRef(data)
+  useLayoutEffect(() => {
+    latest.current = data
+  }, [data])
+  useLayoutEffect(() => {
+    const previous = {}
+    const bridge = {
+      register(entries) {
+        const { ids } = screenIndex(entries)
+        if (!ids.length) return
+        if (!registry.current.length) {
+          try {
+            const raw = localStorage.getItem(storageKey)
+            baseline.current = raw
+            if (raw !== null) {
+              latest.current = readFeedback(raw, { project, ids }, true)
+              setData(latest.current)
+            }
+          } catch {
+            block(true)
+          }
+          try {
+            setMarks(readMarks(localStorage.getItem(marksKey)))
+          } catch {
+            blockMarks(true)
+          }
+        }
+        registry.current = ids
+        groupsSet(entries)
+        return location.hash.slice(1)
+      },
+      networkChanged: setNetwork,
+      scene(k) {
+        if (!registry.current.includes(k)) return
+        setId(k)
+        setEdit(false)
+        setPicking(false)
+        setTarget('')
+        setPanel('')
+        win()?.setCopy?.(latest.current[k]?.changes || {}, false)
+        if (location.hash !== '#' + k) history.replaceState(null, '', '#' + k)
+      },
+      pick(k) {
+        setWord(k)
+        setDraft(Object.hasOwn(changes, k) ? changes[k] : k)
+        open('copy')
+      },
+      exitEdit() {
+        setEdit(false)
+      },
+    }
+    for (const [key, value] of Object.entries(bridge)) {
+      previous[key] = window[key]
+      window[key] = value
+    }
+    return () => {
+      for (const key of Object.keys(bridge))
+        if (window[key] === bridge[key]) {
+          if (previous[key] === undefined) delete window[key]
+          else window[key] = previous[key]
+        }
+    }
+  })
+  useLayoutEffect(() => {
+    if (srcDoc) frame.current.srcdoc = srcDoc
+    else frame.current.src = src
+  }, [srcDoc, src])
+  useEffect(() => () => clearTimeout(timer.current), [])
+  useEffect(() => {
+    if (!keys.length) return
+    const hashChange = () => {
+      let k = location.hash.slice(1)
+      if (k !== id && Object.hasOwn(titles, k)) jump(k)
+    }
+    window.addEventListener('hashchange', hashChange)
+    return () => window.removeEventListener('hashchange', hashChange)
+  }, [groups, id])
+  useEffect(() => {
+    win()?.setCopy?.(changes, edit)
+  }, [data, id, edit])
+  useEffect(() => {
+    let d = dialog.current
+    if (panel) {
+      d.showModal()
+      d.scrollTop = 0
+      if (panel !== 'notes') d.querySelector('input:not([type=file]),textarea')?.focus()
+    } else d.close()
+  }, [panel])
+  useLayoutEffect(() => {
+    if (!picking) return
+    const child = win()
+    function intercept(event) {
+      if (event.type === 'keydown') {
+        if (event.key === 'Escape') {
+          setPicking(false)
+          return
+        }
+        if (event.key === 'Tab') return
+      }
+      event.preventDefault()
+      event.stopImmediatePropagation()
+      if (event.type !== 'click' && !(event.type === 'keydown' && ['Enter', ' '].includes(event.key))) return
+      if (!event.target.parentElement) return
+      setTarget(identify(event.target))
+      setPicking(false)
+      setDraft('')
+      open('comment')
+    }
+    const events = ['pointerdown', 'pointerup', 'mousedown', 'mouseup', 'click', 'submit', 'keydown']
+    for (const type of events) child.addEventListener(type, intercept, true)
+    return () => {
+      for (const type of events) child.removeEventListener(type, intercept, true)
+    }
+  }, [picking])
+  useLayoutEffect(() => {
+    if (!target) return
+    const el = locate(frame.current.contentDocument, target)
+    if (!el) return
+    el.scrollIntoView({ block: 'center', inline: 'nearest' })
+    const style = el.style,
+      old = style.outline,
+      offset = style.outlineOffset
+    style.outline = '3px solid #ff6438'
+    style.outlineOffset = '-3px'
+    return () => {
+      style.outline = old
+      style.outlineOffset = offset
+    }
+  }, [target])
+  function showComment(entry) {
+    if (!locate(frame.current.contentDocument, entry.target)) {
+      tell('Элемент не найден. Проверьте состояние экрана.')
+      return
+    }
+    setTarget(entry.target)
+    setPanel('')
+  }
+  function addComment() {
+    const entry = {
+      id: crypto.randomUUID?.() ?? crypto.getRandomValues(new Uint32Array(4)).join('-'),
+      target,
+      text: draft.trim(),
+    }
+    if (commit({ ...current, comments: [...comments, entry] })) {
+      setTarget('')
+      open('notes')
+    }
+  }
+  function approve() {
+    if (!currentStorage()) return
+    if (
+      confirm(
+        'Я владелец и утверждаю экран «' +
+          titles[id] +
+          '» (' +
+          id +
+          '), версия ' +
+          revision +
+          ' для ' +
+          project +
+          '. Отметка сохранится только в этом браузере.',
+      )
+    )
+      updateMarks((previous) => ({ ...previous, [id]: approval(revision, current) }))
+  }
+  function replace(k, v) {
+    const copy = { ...changes, [k]: v }
+    if (!v || v === k) delete copy[k]
+    return commit({ ...current, changes: copy })
+  }
+  const mode = (on) => {
+    setPanel('')
+    setEdit(on)
+  }
+  const step = (dir) => jump(stepScreen(keys, id, dir))
+  function download() {
+    const blob = new Blob([serialize(project, data).file], { type: 'application/json' })
+    const a = document.createElement('a')
+    a.href = URL.createObjectURL(blob)
+    a.download = fileName
+    a.click()
+    setTimeout(() => URL.revokeObjectURL(a.href), 2000)
+  }
+  async function upload(e) {
+    try {
+      const file = e.target.files[0]
+      if (!file) return
+      if (file.size > maxBytes) throw Error()
+      const next = readFeedback(await file.text(), { project, ids: keys })
+      if (
+        (Object.keys(data).length || Object.keys(marks).length) &&
+        !confirm('Заменить текущие правки загруженными и сбросить статусы всех экранов?')
+      )
+        return
+      if (persist(next)) tell('Правки загружены')
+    } catch {
+      tell('Выберите файл правок ' + feedbackLabel)
+    } finally {
+      e.target.value = ''
+    }
+  }
+  const close = () => {
+    setPanel('')
+    setTarget('')
+  }
+  return (
+    <div className="am-studio">
+      <header inert={i < 0}>
+        {picking || target ? (
+          <>
+            <b>{picking ? 'Выберите элемент в макете' : 'Элемент выделен'}</b>
+            <button
+              onClick={() => {
+                setPicking(false)
+                setTarget('')
+                open('notes')
+              }}
+            >
+              {picking ? 'Отмена' : 'К правкам'}
+            </button>
+          </>
+        ) : edit ? (
+          <>
+            <b>Выберите текст в макете</b>
+            <button onClick={() => mode(false)}>Готово</button>
+          </>
+        ) : (
+          <>
+            <button
+              className="index"
+              disabled={!keys.length}
+              onClick={() => open('index')}
+              aria-label="Все экраны"
+            >
+              <PanelsTopLeft size={17} />
+              <span>Макеты</span>
+              <em>
+                {i + 1} / {keys.length}
+              </em>
+            </button>
+            <div className="control">
+              <button title="Предыдущий экран" onClick={() => step(-1)}>
+                <ChevronLeft size={18} />
+              </button>
+              <button className="scene" onClick={() => open('index')}>
+                {titles[id]}
+              </button>
+              <button title="Следующий экран" onClick={() => step(1)}>
+                <ChevronRight size={18} />
+              </button>
+            </div>
+            <div className="control">
+              <button
+                className="wide"
+                title="По ширине окна"
+                aria-pressed={width === '100%'}
+                onClick={() => size('100%')}
+              >
+                <Monitor size={17} />
+              </button>
+              <button
+                className="wide"
+                title="Телефон · 390 px"
+                aria-pressed={width === '390px'}
+                onClick={() => size('390px')}
+              >
+                <Smartphone size={17} />
+              </button>
+              <button title="Изменить текст" onClick={() => mode(true)}>
+                <PencilLine size={17} />
+              </button>
+              <button className="notes" onClick={() => open('notes')} title="Заметки и правки">
+                <MessageSquare size={16} />
+                <span>Правки</span>
+                {storageBlocked || conflict || !saved ? (
+                  <b aria-label="Правки не сохраняются">!</b>
+                ) : (
+                  Object.keys(data).length || ''
+                )}
+              </button>
+            </div>
+          </>
+        )}
+      </header>
+      <iframe title={title} ref={frame} style={{ width }} />
+      <dialog
+        aria-labelledby="am-studio-heading"
+        ref={dialog}
+        onCancel={close}
+        onClick={(e) => {
+          if (e.target === dialog.current) close()
+        }}
+      >
+        <div className="body">
+          <div className="between">
+            <h2 id="am-studio-heading">
+              {panel === 'comment'
+                ? 'Комментарий к элементу'
+                : panel === 'index'
+                  ? 'Все экраны'
+                  : panel === 'copy'
+                    ? 'Изменить текст'
+                    : 'Правки'}
+            </h2>
+            <button aria-label="Закрыть" onClick={close}>
+              <X size={20} />
+            </button>
+          </div>
+          {info && (
+            <p className="notice" role="status">
+              {info}
+            </p>
+          )}
+          {conflict && (
+            <p role="alert">
+              Правки изменены в другой вкладке. Эта вкладка больше не сохраняет изменения и утверждения.
+              Скачайте JSON в разделе «Правки», затем обновите страницу.
+            </p>
+          )}
+          {storageBlocked && (
+            <p role="alert">
+              Не удалось прочитать сохранённые правки. Исходные данные не изменены. Новые правки останутся в
+              памяти до закрытия страницы. Скачайте JSON в разделе «Правки».
+            </p>
+          )}
+          {panel === 'index' && (
+            <>
+              <p>
+                Интерактивный прототип. Все операции демонстрационные. Выбор экрана начинает пример заново.{' '}
+                {hasNetwork && 'Настройка сети действует со следующей загрузки.'} Перезапуск сохраняет заметки
+                и правки.
+              </p>
+              {hasNetwork && (
+                <label className="network">
+                  Сеть
+                  <select value={network} onChange={(e) => win().selectNetwork(e.target.value)}>
+                    <option value="instant">Мгновенно</option>
+                    <option value="normal">Обычная</option>
+                    <option value="slow">Медленная</option>
+                    <option value="very-slow">Очень медленная</option>
+                    <option value="error">Ошибка один раз</option>
+                  </select>
+                </label>
+              )}
+              <button className="restart" onClick={() => jump(id)}>
+                <RotateCcw size={16} /> Начать экран заново
+              </button>
+              <input
+                placeholder="Найти экран"
+                type="search"
+                value={q}
+                onChange={(e) => search(e.target.value)}
+              />
+              {decisionsVisible() && Object.keys(marks).length > 0 && (
+                <p>Утверждено {keys.filter(k => screenStatus(k) === 'Утверждено').length} из {keys.length}</p>
+              )}
+              {groups.map(([name, ids]) => {
+                const list = Object.keys(ids).filter((k) =>
+                  (name + ' ' + ids[k] + ' ' + k).toLowerCase().includes(q.trim().toLowerCase()),
+                )
+                return list.length ? (
+                  <section key={name}>
+                    <h3>{name}</h3>
+                    {list.map((k) => (
+                      <button
+                        className="line"
+                        key={k}
+                        aria-current={id === k ? 'page' : undefined}
+                        onClick={() => jump(k)}
+                      >
+                        <em>{keys.indexOf(k) + 1}</em>
+                        <span>
+                          {ids[k]}
+                          {decisionsVisible() && (marks[k] || data[k]) && <small>{screenStatus(k)}</small>}
+                        </span>
+                        {data[k] && <MessageSquare size={15} />}
+                      </button>
+                    ))}
+                  </section>
+                ) : null
+              })}
+              {!groups.some(([name, ids]) =>
+                Object.keys(ids).some((k) =>
+                  (name + ' ' + ids[k] + ' ' + k).toLowerCase().includes(q.trim().toLowerCase()),
+                ),
+              ) && <p>Нет совпадений</p>}
+            </>
+          )}
+          {panel === 'copy' && (
+            <>
+              <p>{titles[id]} · одинаковые надписи на этом экране изменятся вместе.</p>
+              <blockquote>{word}</blockquote>
+              <textarea
+                aria-label="Новая надпись"
+                maxLength="400"
+                value={draft}
+                onChange={(e) => setDraft(e.target.value)}
+              />
+              <div className="between">
+                <button
+                  onClick={() => {
+                    replace(word, '')
+                    mode(false)
+                  }}
+                >
+                  Вернуть исходный
+                </button>
+                <button
+                  className="save"
+                  disabled={!draft.trim()}
+                  onClick={() => {
+                    if (replace(word, draft.trim())) mode(false)
+                  }}
+                >
+                  Применить
+                </button>
+              </div>
+            </>
+          )}
+          {panel === 'comment' && (
+            <>
+              <p>
+                {titles[id]} · {target}
+              </p>
+              <textarea
+                aria-label="Комментарий"
+                value={draft}
+                maxLength={3000}
+                onChange={(e) => setDraft(e.target.value)}
+              />
+              <button className="save" disabled={!draft.trim()} onClick={addComment}>
+                Добавить комментарий
+              </button>
+            </>
+          )}
+          {panel === 'notes' && (
+            <>
+              <h3>{titles[id]}</h3>
+              {!allowApproval ? (
+                <p>Для утверждения откройте готовую сборку</p>
+              ) : (
+                <div className="decision">
+                  <p>
+                    Версия {revision} ·{' '}
+                    {storageBlocked || conflict || !saved || marksBlocked
+                      ? 'Статус недоступен'
+                      : status(marks[id], revision, current)}
+                  </p>
+                  {marksBlocked && (
+                    <p role="alert">
+                      Не удалось прочитать или сохранить статус. Проверьте хранилище браузера.
+                    </p>
+                  )}
+                  {!storageBlocked && !conflict && saved && !marksBlocked && (
+                    <>
+                      <small>Локальная отметка в этом браузере. Личность владельца не проверяется.</small>
+                      <div className="actions">
+                        {status(marks[id], revision, current) === 'Утверждено' ? (
+                          <button onClick={() => updateMarks((previous) => invalidate(previous, id))}>
+                            Отозвать утверждение
+                          </button>
+                        ) : (
+                          <>
+                            <button onClick={approve}>Утвердить версию</button>
+                            {data[id] &&
+                              status(marks[id], revision, current) !== 'Исправлено, на проверке' && (
+                                <button
+                                  onClick={() =>
+                                    updateMarks((previous) => ({
+                                      ...previous,
+                                      [id]: { ...approval(revision, current), fixed: true },
+                                    }))
+                                  }
+                                >
+                                  Отметить исправленным
+                                </button>
+                              )}
+                          </>
+                        )}
+                      </div>
+                    </>
+                  )}
+                </div>
+              )}
+              <label htmlFor="am-studio-note">Заметка</label>
+              <textarea
+                id="am-studio-note"
+                value={current.note || ''}
+                maxLength="3000"
+                onChange={(e) => commit({ ...current, note: e.target.value })}
+                placeholder="Что изменить на этом экране?"
+                aria-label="Заметка"
+              />
+              {!storageBlocked && !conflict && (
+                <p>
+                  {saved
+                    ? 'Изменения хранятся только в этом браузере. Для передачи скачайте файл.'
+                    : 'Хранилище недоступно. Скачайте файл до закрытия страницы.'}
+                </p>
+              )}
+              <button
+                className="line"
+                onClick={() => {
+                  close()
+                  setPicking(true)
+                }}
+              >
+                <MessageSquare size={17} />
+                Комментировать элемент
+              </button>
+              {comments.map((entry) => (
+                <div key={entry.id} className="comment">
+                  <button className="line" onClick={() => showComment(entry)}>
+                    <span>
+                      {entry.text}
+                      <small>Показать · {entry.target}</small>
+                    </span>
+                  </button>
+                  <button
+                    aria-label="Удалить комментарий"
+                    onClick={() =>
+                      commit({ ...current, comments: comments.filter((c) => c.id !== entry.id) })
+                    }
+                  >
+                    <X size={16} />
+                  </button>
+                </div>
+              ))}
+              <button className="line" onClick={() => mode(true)}>
+                <PencilLine size={17} />
+                Изменить надпись на экране
+              </button>
+              {Object.entries(changes).map(([k, v]) => (
+                <button className="line" key={k} title="Отменить правку" onClick={() => replace(k, '')}>
+                  <Undo2 size={16} />
+                  <span>
+                    <s>{k}</s>　{v}
+                  </span>
+                </button>
+              ))}
+              <button
+                className="line"
+                onClick={async () => {
+                  try {
+                    await navigator.clipboard.writeText(location.href)
+                    tell('Ссылка на экран скопирована')
+                  } catch {
+                    prompt('Ссылка на экран', location.href)
+                  }
+                }}
+              >
+                <Share2 size={17} />
+                Ссылка на экран без правок
+              </button>
+              <h3>Все замечания · {Object.keys(data).length}</h3>
+              {Object.keys(data).map((k) => (
+                <button className="line" key={k} onClick={() => jump(k)}>
+                  {titles[k]}
+                  <em>{data[k].note?.slice(0, 35) || data[k].comments?.[0].text.slice(0, 35) || 'Текст'}</em>
+                </button>
+              ))}
+              <div className="between">
+                <button onClick={() => input.current.click()}>
+                  <Upload size={16} /> Загрузить
+                </button>
+                <input type="file" accept=".json" hidden ref={input} onChange={upload} />
+                <button className="save" disabled={!conflict && !Object.keys(data).length} onClick={download}>
+                  <Download size={16} />
+                  Скачать JSON
+                </button>
+              </div>
+            </>
+          )}
+        </div>
+      </dialog>
+    </div>
+  )
+}

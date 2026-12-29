@@ -1,0 +1,74 @@
+body:is(.reference-mock, .reference-app) {
+  margin: 0;
+  background: #f7f6f1;
+}
+.reader {
+  box-sizing: border-box;
+  max-width: 32rem;
+  margin: auto;
+  padding: 1rem clamp(1rem, 5vw, 2rem) 2rem;
+  font: 1rem/1.45 system-ui, sans-serif;
+  color: #172f32;
+  overflow-wrap: anywhere;
+}
+.reader :is(header, section, .progress div) {
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  gap: 1rem;
+}
+.reader header { border-bottom: 1px solid #d6d9cf; padding-bottom: .75rem }
+.reader strong { font: bold 1.65rem Georgia, serif }
+.reader section { justify-content: start; margin: 2rem 0 1.5rem }
+.reader .cover {
+  flex: 0 0 28%;
+  aspect-ratio: 3/4.3;
+  position: relative;
+  overflow: hidden;
+  border-radius: 2px 6px 6px 2px;
+  background: radial-gradient(circle at 61% 32%, #ffd785 0 14%, transparent 14.5%),
+    linear-gradient(145deg, #193c54, #63b4ac 70%);
+  box-shadow: 0 5px 9px #13272726;
+}
+.reader .cover::before, .reader .cover::after {
+  content: "";
+  position: absolute;
+  inset: 36% 0 0;
+  background: #266265;
+  clip-path: polygon(0 10%, 60% 48%, 100% 24%, 100% 100%, 0 100%);
+}
+.reader .cover::after {
+  inset: 54% 0 0;
+  background: #133645;
+  transform: scaleX(-1);
+}
+.reader .cover i { position: absolute; inset: 0 auto 0 6%; width: 3%; background: #0002; z-index: 1 }
+.reader small { font-weight: 650; color: #25675e }
+.reader h1 { font: bold clamp(1.55rem, 6vw, 2rem)/1.1 Georgia, serif; margin: .45rem 0 }
+.reader p { margin: 0 0 .75rem; color: #526261 }
+.reader section p { margin: 0 }
+.reader .progress { margin-bottom: 2rem }
+.reader progress { width: 100%; height: .65rem; accent-color: #14675c }
+.reader button, .reader input {
+  box-sizing: border-box;
+  display: block;
+  width: 100%;
+  min-height: 48px;
+  font: inherit;
+  color: inherit;
+  border-radius: .75rem;
+  padding: .65rem 1rem;
+}
+.reader input { background: white; border: 1px solid #859491; margin: .5rem 0 .25rem }
+.reader label, .reader button { font-weight: 600 }
+.reader button { cursor: pointer; border: none; background: transparent }
+.reader header button { width: auto; font-size: .875rem; padding-inline: .5rem }
+.reader button:hover { background: #e4ebe4 }
+.reader .primary { color: white; background: #146157 }
+.reader .primary:hover { background: #104c44 }
+.reader button:disabled { opacity: .7; cursor: wait }
+.reader :focus-visible { outline: 3px solid #376aac; outline-offset: 3px }
+.reader [role=alert] { color: #982c13 }
+.reader [role=status] { color: #146157; text-align: center }
+.reader #hint { font-size: .9rem; margin-bottom: 1.25rem }
+.reader[data-editing=true] [data-copy]:hover { cursor: crosshair; outline: 2px dashed #cb7130 }

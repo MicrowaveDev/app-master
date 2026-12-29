@@ -1,0 +1,4 @@
+[
+  { "id": "initial", "fixture": { "title": "Field notes on wildflowers" }, "ready": "button:enabled" },
+  { "id": "read", "click": "button", "fixture": { "title": "Field notes on wildflowers" }, "ready": "button:disabled" }
+]

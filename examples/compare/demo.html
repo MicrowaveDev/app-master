@@ -1,0 +1,23 @@
+<!doctype html>
+<html lang="en">
+<meta charset="utf-8">
+<title>Reading list</title>
+<style>
+  body { margin: 32px; background: #f5f4ef; font: 18px system-ui; color: #233834 }
+  main { max-width: 440px; margin: 12vh auto }
+  h1 { font: 36px Georgia, serif }
+  button { padding: 12px 20px; border: 0; border-radius: 8px; background: #176052; color: white; font: inherit }
+  .regression { background: #873152 }
+</style>
+<main>
+  <h1>Reading list</h1>
+  <p></p>
+  <button type="button">Mark as read</button>
+</main>
+<script>
+  document.querySelector('p').textContent = window.compareFixture.title
+  const button = document.querySelector('button')
+  if (location.pathname === '/regression') button.className = 'regression'
+  button.onclick = () => { button.textContent = 'Read'; button.disabled = true }
+</script>
+</html>

@@ -1,0 +1,15 @@
+{
+  "name": "app-master-compare-example",
+  "private": true,
+  "type": "module",
+  "scripts": {
+    "check": "node check.js",
+    "compare": "node cli.js",
+    "match": "node cli.js --demo match",
+    "regression": "node cli.js --demo regression"
+  },
+  "dependencies": {
+    "playwright": "1.61.1",
+    "sharp": "0.34.5"
+  }
+}

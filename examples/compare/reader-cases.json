@@ -1,0 +1,4 @@
+[
+  {"id":"book","ready":"[data-scene=book] #edit"},
+  {"id":"edit","click":"#edit","ready":"[data-scene=edit] #page"}
+]

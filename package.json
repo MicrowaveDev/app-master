@@ -1,6 +1,6 @@
 {
   "name": "@microwavedev/app-master",
-  "version": "0.2.0",
+  "version": "0.3.0",
   "description": "Offline dialogue scenarios and React mock previews with explicit adapters",
   "type": "module",
   "exports": {
@@ -8,7 +8,11 @@
     "./action": "./action.js",
     "./mock": "./mock.js",
     "./react": "./react.js",
-    "./review": "./review.js"
+    "./review": "./review.js",
+    "./studio": "./studio.jsx",
+    "./studio.css": "./studio.css",
+    "./compare": "./compare.js",
+    "./text-review": "./text-review.js"
   },
   "files": [
     "index.js",
@@ -17,12 +21,17 @@
     "action.js",
     "mock.js",
     "react.js",
-    "review.js"
+    "review.js",
+    "studio.jsx",
+    "studio.css",
+    "compare.js",
+    "studio-state.js",
+    "text-review.js"
   ],
   "engines": {
     "node": ">=22"
   },
   "scripts": {
-    "test": "node --test"
+    "test": "node --test *.test.js"
   }
 }

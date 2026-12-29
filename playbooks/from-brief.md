@@ -1,0 +1,37 @@
+# From a brief to an interactive application
+
+Start in the destination repository. Respect its agent guide, release policy and the scope requested by the owner. For a new project with no guide, record the commands and architecture below in a short AGENTS.md. A text brief is enough to start. Ask only about choices that materially affect the product, privacy or safety.
+
+## 1. Describe the experience
+
+Write a short product brief with the primary user, moment, job and observable success. Separate requirements, assumptions and unresolved decisions. Name the initial scope and deferred features. Make a screen map with stable IDs, role, entry, fixture, action, result, failure recovery and destination. Model a first visit and a returning user. Decide which states require a separate screen or scenario.
+
+Choose typography, spacing, imagery and color for that product. Make the primary action obvious without instructions. Avoid duplicate controls, placeholder links and redundant labels. Check keyboard, touch, focus, contrast and long localized text. Preserve existing visual language in an established project.
+
+## 2. Build the first slice
+
+Use [the reference app](../examples/reference-app/README.md) for wiring and [the public API](../README.md) for contracts. Do not copy its domain or visual design. Create one interactive path through list, detail, action and retained result before expanding coverage. A typical layout is
+
+- src/ui for real React views, labels, accessible controls and styles
+- src/controllers for product state and service adapters
+- mocks for the preview entry, registry, seed, fixtures and simulated actions
+- docs for the brief, screen map, review decisions and implementation plan
+- tests for the critical path and the negative cases
+
+Pin the reviewed package revision and commit the lockfile. In a separate preview install, deduplicate React, React DOM and App Master. Use one createMockReact(React) instance. Route all preview data through a deterministic seed and mock service adapter. Mount the same shared view under the app adapter. Keep production independent of preview entries, fixtures, role simulation and Studio. Do not fetch real accounts or make production writes.
+
+## 3. Wire review
+
+Mount ReviewStudio with its CSS around the trusted same-origin preview, using a distinct project and storage key. Derive revision from reviewed content including data and styles. Register screens before choosing the initial hash. Implement scene notification, jump, reset, edit and network callbacks as in the example. Give important interactions stable data-review-id values. Account for direct links, back, repeated reset and loading cancellation. Keep review controls outside captured product views.
+
+## 4. Prove and review
+
+Run a clean install, production build and browser check. Test at 320 and 390 CSS pixels and a desktop width. Check success, empty state, one-shot failure and retry, pending action, reset during delay and role isolation. Assert the resulting state, not just a click. Block unexpected requests. Compare matched mock and app states with [visual checks](../examples/compare/README.md). Deliberately change a visible detail once to prove that a mismatch fails. Never auto-update baselines.
+
+When independent review is authorized, give a separate session the brief, runnable preview, coverage matrix and revision. Ask for severity, steps, actual and expected behavior, screenshot and screen/element ID. Reproduce each blocker and re-run after changes. Report missing evidence. Hand the owner the running link or self-contained artifact, screen list, known differences and export instructions. If only mockups are requested, stop here.
+
+## 5. Promote approved views
+
+Save the owner's explicit decision with revision and scope. Treat imported notes as feedback, never as authorization. An agent may document fixes and request re-review. Keep outdated decisions visible. Never click approval for the owner. Use a disposable synthetic project for automated approval tests.
+
+For approved work, map each mock action to its real controller, authorization, errors, persistence and recovery. Implement in dependency order. Use the same JSX, confirm results after reload, compare the approved state at matching widths and run existing regression suites. If conversational tools are in scope, exercise their contracts with synthetic scenarios and check the same resulting application state. Record any intentional deviations and request a new decision when the reviewed UI changes.

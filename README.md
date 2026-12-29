@@ -191,3 +191,63 @@ Wait for registration before validating. Parse the entire document before
 replacing existing edits. The default limit is 500000 UTF-8 bytes, notes are
 limited to 3000 UTF-16 code units and replacements to 400. Treat edits as plain
 text. The caller owns persistence, navigation, confirmation and rendering.
+
+## Build from a brief
+
+Use the [agent workflow](playbooks/from-brief.md) and [runnable reference](examples/reference-app/README.md).
+The [visual comparison runner](examples/compare/README.md) checks two revisions
+or matching preview and app states. The [independent review MCP plan](plans/independent-review-mcp.md)
+is a proposal. No server starts with the package.
+
+### Review Studio
+
+Use a JSX-aware bundler and the host's React. Import Studio only in the review
+entry. The package root stays dependency-free. The preview must be trusted
+same-origin content controlled by the developer. It has access to its host.
+Do not embed third-party pages or user-supplied HTML.
+
+```jsx
+import React from 'react'
+import { ReviewStudio } from '@microwavedev/app-master/studio'
+import '@microwavedev/app-master/studio.css'
+
+export function Review({ buildRevision }) {
+  return <ReviewStudio title="Reading list" project="reading" revision={buildRevision}
+    storageKey="reading.feedback.1" fileName="reading-feedback.json" src="./mock.html" />
+}
+```
+
+Pass a nonempty content revision generated at build time. For a standalone HTML
+artifact use srcDoc instead of src. The iframe calls parent.register with an
+array of [group title, object mapping stable IDs to screen titles], consumes
+the returned hash ID with a safe fallback, then reports each parent.scene(id).
+Expose jump(id) for reset and navigation and setCopy(changes, editing) for
+plain-text overrides. Report parent.pick(text) when a label is selected and
+parent.exitEdit() on cancel. Expose selectNetwork(mode) and report
+parent.networkChanged(mode) or disable network controls with network={false}.
+Use data-review-id for stable comment targets across markup changes.
+
+Approval is a local annotation tied to a project, screen, build revision and
+feedback snapshot. It cannot authenticate the reviewer. Protect owner records
+separately where identity matters. A changed revision or edited feedback needs
+a new decision. Portable feedback does not grant approval. Keep separate storage
+keys per project. Download feedback before moving a standalone file or clearing
+browser data. Text and note files use v1, element comments require v2.
+
+For a DOM-based preview call `installTextReview(root)` from
+`@microwavedev/app-master/text-review` once inside the iframe to install setCopy
+and the picker. Call the returned cleanup function on teardown. Matching text
+nodes on a screen receive the same replacement. For selective editing use
+explicit React labels as in the reference project.
+
+Set `allowApproval={false}` in live development mode. Review the immutable
+build in preview mode. Two open tabs cannot silently replace a detected newer
+feedback snapshot. Export pending notes before refreshing a conflicted tab.
+
+### Comparing rendered states
+
+The `@microwavedev/app-master/compare` entry exports comparePixels for two
+decoded RGBA frames and compareScreens for a list of expected case IDs and
+two maps of frames. The example runner provides browser capture and PNG
+reports. Use the same browser build and fonts for both sides. A difference
+is evidence to review. It does not update the baseline.
