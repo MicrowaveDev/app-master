@@ -46,6 +46,8 @@ Exercise the [review boundary check](ui-checks.md#review-an-interactive-mock) be
 
 Run a clean install, production build and browser check. Test at 320 and 390 CSS pixels and a desktop width. Check success, empty state, one-shot failure and retry, pending action, reset during delay and role isolation. Assert the resulting state, not just a click. Block unexpected requests. Compare matched mock and app states with [visual checks](../examples/compare/README.md). Deliberately change a visible detail once to prove that a mismatch fails. Never auto-update baselines.
 
+Run a separate [visual pass](ui-checks.md#compare-screens-and-states) on the rendered product at those widths. Keep your [findings and evidence](ui-templates.md#record-a-visual-finding) outside the preview and withhold them from reviewers until they have recorded their first impressions.
+
 Use the [independent visual and UX assignments](ui-templates.md) when authorized. Collect unprompted observations before sharing the coverage matrix and [transition checks](ui-checks.md). Report self-review separately. Pixel parity alone cannot show whether a user understands the next action. Reproduce each blocker and re-run after changes. Report missing evidence. Hand the owner the running link or self-contained artifact, screen list, known differences and export instructions. If only a comparison is requested, stop here.
 
 ## 5. Expand the chosen direction

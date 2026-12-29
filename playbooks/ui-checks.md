@@ -74,6 +74,17 @@ Assign type roles for titles, section headings, values, body and supporting text
 
 Use semantic controls with accessible names, roles and states. Check logical focus order and announcements for errors and asynchronous updates. Support text enlargement, sufficient contrast, usable touch targets and reduced motion where applicable. Test important distinctions without color. Check right-to-left layouts when supported.
 
+### Compare screens and states
+
+- **Resize the same screen.** Compare an empty view, one item and a full view with long labels. Sweep through intermediate widths, especially just before and after a layout change. Keep the title, selection and next step easy to locate. Check for stranded controls, excessive gaps and crowded groups. Does the empty view explain how to start? Once populated, does the content take priority over onboarding?
+- **Read the series in order.** View adjacent screens together. What does each repeated illustration do for orientation, meaning or continuity? Try reducing or removing it on one screen. If the steps become easier to distinguish or the next action comes into view, reconsider its prominence. Give informative images a text equivalent and hide purely decorative ones from assistive technology.
+- **Read a chart aloud.** Identify the measure, units, range and time interval. Compare two known values against the fixture. Check that spacing and scale support that comparison and that changes of scale are explicit. Try zero, a missing interval and a single observation. Mark gaps without implying a measured zero or a continuous trend. Provide readable values without relying on color or hover.
+
+### Check the moment of action
+
+- **Audience and effect.** Fill in a draft and open the on-screen keyboard. Check that the recipient, shared content and consequences remain clear next to the submit control. Distinguish personal notes from shared input through persistent labels and grouping. If the destination can change, switch it and check those cues again. After submission, verify the sender's result and the recipient's view, including the absence of private text. Simulate participants only in the review shell.
+- **Form and recovery.** Compare untouched, focused, filled, invalid, pending, failed and saved states. Can the user distinguish focus from selection and an unavailable action from one in progress without color? Complete the flow by keyboard alone. Check visible focus through Tab and Shift+Tab, especially near sticky bars. Force a failure, confirm the error is announced, reach the affected field, correct it and retry with other valid values intact. Verify the result is announced and focus remains useful.
+
 ### Inspect the whole screen before approving individual controls
 
 Review the first working layout while it is still cheap to change. Repeat after adding features. For visual work, open the rendered screen at its intended size with the pointer away from controls. Inspect hover separately.

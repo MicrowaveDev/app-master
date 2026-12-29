@@ -43,6 +43,18 @@ Reveal the expected outcomes and stability rules. Run [targeted checks](ui-check
 | --- | --- | --- | --- |
 | | | | |
 
+### Record a visual finding
+
+Use one entry per affected screen, state and product viewport (width × height in CSS pixels). Identify the reviewer and pass (author self-check, independent visual or UX). Keep first impressions separate from later checks. Order findings by [impact on the task](ui-checks.md#verify-reported-issues-after-the-independent-review) and explain why each matters.
+
+Synthetic example for an independent visual pass
+
+| Screen / state / size | Intended priority → first noticed | Impact and priority | Evidence and retest |
+| --- | --- | --- | --- |
+| Schedule / first visit / 360 × 640 | Find the next workshop → introductory image | Fix before extending the layout. The only date selector sits below the fold with no visible cue to scroll. | Open the first-visit fixture at scroll top. Attach the initial viewport and repeat at the same size after the change. Check the populated view too. |
+
+### Handoff details
+
 - Finding — severity, impact, screen/element ID, starting state and steps
 - Expected / observed — include lost context, recovery and smallest correction
 - Evidence — revision, runtime, viewport, theme, fixture, capture with step description, test or recording

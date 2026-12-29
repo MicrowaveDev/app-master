@@ -30,6 +30,8 @@ For example, compare these ways to find a Tuesday workshop and inspect its detai
 
 Keep the questions with the coordinator. Give reviewers neutral identifiers and equivalent starting points. Check the first rendered layout early, while revisions are cheap.
 
+Before expanding the slice, [inspect the composition](ui-checks.md#compare-screens-and-states) yourself at actual size, even when pixel tests pass. For each key screen, write down the intended first impression and what caught your eye first. Compare the sequence with empty and populated data. Judge differences by their effect on the task. Leave room for different visual styles.
+
 ## 3. Review independently before choosing
 
 Use the [review assignments](ui-templates.md) with separate visual and UX reviewers when authorized. Keep their observations independent of the author and each other until recorded. Withhold walkthroughs, preferred directions, design rationale, expected controls and prior verdicts. Rotate order when possible. Capture first impressions before revealing acceptance checks. If independent review is unavailable, label a self-check as such and record the gap.
