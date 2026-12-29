@@ -13,6 +13,8 @@ guide and affected flows in implementation handoffs. Share the guide and
 flow checks with reviewers after their unaided first pass.
 
 For new mock-first applications follow [From a brief](playbooks/from-brief.md).
+For every mock, including standalone previews, [keep reviewer controls outside
+the product UI](playbooks/from-brief.md#keep-review-controls-outside-the-product-ui).
 The [reference project](examples/reference-app/README.md) and
 [comparison runner](examples/compare/README.md) have independent installs.
 Keep review data out of application bundles. Run real browser checks against

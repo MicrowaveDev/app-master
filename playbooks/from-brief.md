@@ -28,9 +28,21 @@ Pin the reviewed package revision and commit the lockfile. In a separate preview
 
 ## 3. Wire review
 
+### Keep review controls outside the product UI
+
+For each action ask, “Would someone using the released application need this action here?” Only product actions belong in the shared view, including its menus, dialogs, empty states and error messages. Apply this rule throughout interaction, even when the preview runs without Studio.
+
+- Use the [Studio header filters](../README.md#optional-studio-filters) for simulated audiences, accounts and first-visit states. Keep scene navigation, fixture reset, network simulation, copy editing, comments, approvals and review export in the review shell.
+- Keep real account settings and help in the product. A genuine workspace switcher belongs there when the product requires it. Impersonating a sample customer to inspect their screen belongs in Studio. In a multi-role walkthrough, preserve shared scenario data across participant changes and respect each participant's visibility.
+- For standalone previews, use direct scenario links or a separate launcher outside the product viewport. Never add a fallback demo switcher to the user's profile. Keep the product usable when the review shell is absent.
+
+### Connect the preview
+
 Mount ReviewStudio with its CSS around the trusted same-origin preview, using a distinct project and storage key. Derive revision from reviewed content including data and styles. Register screens before choosing the initial hash. Implement scene notification, jump, reset, edit and network callbacks as in the example. Give important interactions stable data-review-id values. Account for direct links, back, repeated reset and loading cancellation. Keep review controls outside captured product views.
 
 ## 4. Verify the slice and compare directions
+
+Exercise the [review boundary check](ui-checks.md#review-an-interactive-mock) before handoff. A matching screenshot alone cannot detect a demo action inside a closed menu.
 
 Run a clean install, production build and browser check. Test at 320 and 390 CSS pixels and a desktop width. Check success, empty state, one-shot failure and retry, pending action, reset during delay and role isolation. Assert the resulting state, not just a click. Block unexpected requests. Compare matched mock and app states with [visual checks](../examples/compare/README.md). Deliberately change a visible detail once to prove that a mismatch fails. Never auto-update baselines.
 

@@ -34,6 +34,12 @@ Pick cases that fit the product. Include the normal path and the most consequent
 - For long settings, group by user goal. An accordion suits independent tasks. Keep comparable choices together when users need to see them side by side. Open the relevant group from a setup prompt and focus its control. Preserve in-progress values across sections.
 - Give independent choices separate controls. Switching a gallery from grid to list should keep the current filter and selection. Make status indicators visually distinct from tabs and buttons.
 
+### Review an interactive mock
+
+1. Open the same scenario in Studio and directly without the shell. On mobile and desktop, open the profile, menus, dialogs and recovery states. Tab through the controls and inspect their accessible names. Flag any reviewer-only action reachable inside the product, even if hidden in the initial screenshot.
+2. Change the simulated participant or trigger a failure from the shell. Verify the user sees the appropriate data, error and recovery actions. Check that the product can complete its own steps without a Studio button.
+3. Capture the product viewport alone. Include a separate shell screenshot when reviewing Studio itself. Record the scenario and any [boundary violation](from-brief.md#keep-review-controls-outside-the-product-ui) before handoff.
+
 ### What does an empty screen mean?
 
 | Condition | Message and next step |
