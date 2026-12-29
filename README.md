@@ -194,6 +194,11 @@ text. The caller owns persistence, navigation, confirmation and rendering.
 
 ## Build from a brief
 
+Before designing mocks, write a [page and window map](https://github.com/MicrowaveDev/app-master/blob/main/playbooks/ui-templates.md#page-and-window-map)
+in the destination project. For each page, menu or dialog, list its user, purpose,
+functions, entry and return path. Explain why a simpler interaction would fall short.
+Revisit the map when features change.
+
 Start with the [UI design and review guide](playbooks/ui-design-review.md)
 for new products, redesigns and focused fixes. Copy the
 [brief and review templates](playbooks/ui-templates.md) and run the

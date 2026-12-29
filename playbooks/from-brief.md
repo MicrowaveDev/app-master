@@ -6,7 +6,11 @@ Use the [UI design and review guide](ui-design-review.md) for scope and decision
 
 ## 1. Describe the experience and architecture
 
-Write a short product brief with the primary user, moment, job and observable success. Separate requirements, assumptions and unresolved decisions. Name the initial scope and deferred features. Make a screen map with stable IDs, role, entry, fixture, action, result, failure recovery and destination. Model a first visit and a returning user. Decide which states require a separate screen or scenario.
+Write a short product brief with the primary user, moment, job and observable success. Separate requirements, assumptions and unresolved decisions. Name the initial scope and deferred features.
+
+Before sketching layouts or building mocks, record the [page and window map](ui-templates.md#page-and-window-map) in the project brief or plan. Use the existing screen map if there is one. Cover the full proposed scope for a new product and the affected paths for a focused change. Follow the [architecture checks](ui-design-review.md#1-turn-the-brief-into-an-architecture) to decide what deserves a separate destination. Resolve or defer rows without a user need before drawing them.
+
+Walk through first use and return visits. Attach each scenario to a map ID and specify its starting fixture, action, result, failure recovery and destination. Several scenarios can exercise one page.
 
 Choose typography, spacing, imagery and color for that product. Make the primary action obvious without instructions. Avoid duplicate controls, placeholder links and redundant labels. Check keyboard, touch, focus, contrast and long localized text. Preserve existing visual language in an established project.
 

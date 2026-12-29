@@ -17,6 +17,12 @@ For each changed flow, fill in the relevant rows below. A few lines in the revie
 
 Pick cases that fit the product. Include the normal path and the most consequential failure. Consider first use, partial setup, loading, no results, permission denied, retry, completion and reopening.
 
+## Check each page and window against the map
+
+After the unaided walkthrough, compare the actual path with the [page and window map](ui-templates.md#page-and-window-map). Check each role and relevant state. Can the user predict the destination from its label, find the promised functions and return without losing work? Flag missing functions, unplanned detours and duplicate destinations.
+
+When a function moves or disappears, revisit its parent menu, page and entry points. Try removing each extra step. If a single remaining action works directly, expose it where needed. Keep a separate step when it still protects a decision or preserves context. Update the map and retest the shortened path before handoff.
+
 ## Give each control a reason to be here
 
 | When the user needs it | Where it belongs | Example |

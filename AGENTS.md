@@ -12,6 +12,8 @@ Before designing, implementing or reviewing an interface, use the
 guide and affected flows in implementation handoffs. Share the guide and
 flow checks with reviewers after their unaided first pass.
 
+Before designing mocks, write or update the [page and window map](playbooks/ui-templates.md#page-and-window-map)
+in the destination project. Justify each page and window and list its functions.
 For new mock-first applications follow [From a brief](playbooks/from-brief.md).
 For every mock, including standalone previews, [keep reviewer controls outside
 the product UI](playbooks/from-brief.md#keep-review-controls-outside-the-product-ui).

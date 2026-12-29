@@ -13,9 +13,23 @@ Copy the relevant sections into the project. Follow the [workflow](ui-design-rev
 - Directions and structural difference to test —
 - Shared fixture, revision, viewports, theme and starting state —
 
+### Page and window map
+
+Complete this map before the first mock. Keep it with the brief or plan and reuse its IDs in scenarios, reviews and implementation. List every user-facing function in scope, including what people can read or decide. Show the parent or entry point for each window and the destination after completion or dismissal. Split rows by role or state when the available functions differ.
+
+| ID and type | Who, when and why | Entry or parent | Information and actions | Why this form | Result and return |
+| --- | --- | --- | --- | --- | --- |
+| S1 · Schedule page | Attendee planning a day | Home → Schedule | Browse dates, filter by topic, open a workshop | People revisit and compare several sessions | Open S2 or return home |
+| S2 · Workshop page | Attendee checking a session before travelling | S1 or shared link | Read time, venue and booking details. Cancel a booking | The details need a shareable destination | Open W1 or return to the same date, filter and row in S1 |
+| W1 · Cancel booking dialog | Booked attendee about to release a place | S2 → Cancel booking | Show the session and consequence. Keep or release the place | Another attendee may take the place immediately | Update S2 on success. On dismissal keep the booking and restore focus |
+
+Record simplifications beside the map. For example, remove the “Options” menu when its only remaining action is “Copy address”. Put that action beside the venue in S2. Retain W1 because skipping the decision risks losing a booking.
+
+### Scenario checks
+
 | Screen and start | Action or interruption | Expected result | Must stay stable | Evidence |
 | --- | --- | --- | --- | --- |
-| Schedule, Tuesday, topic filter active | Open workshop and go back | Schedule returns | Date, filter, query, row focus and scroll | Paired captures and focus assertion |
+| S1, Tuesday, topic filter active | Open S2 and go back | Schedule returns | Date, filter, query, row focus and scroll | Paired captures and focus assertion |
 
 ## First pass assignments
 

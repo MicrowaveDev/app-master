@@ -12,7 +12,11 @@ Use this guide before layout and again on the working result. Follow the product
 
 Describe who arrives, what they already know, what they need now and how they recognize success. Separate requirements, assumptions, open decisions and exclusions. Include first use and return visits.
 
-Map destinations, navigation, entry points and Back behavior before arranging controls. Give key screens stable IDs. Trace one task through its data, state owner, service boundary, pending state, result and recovery. Specify what persists, resets or must never be stored. Use synthetic fixtures. For React wiring follow [From a brief](from-brief.md).
+Before designing any mock, write or update the [page and window map](ui-templates.md#page-and-window-map) in the project. Include every proposed page, dialog, sheet, menu and popover in scope. For each, explain what the user needs, which functions belong there and what the user would lose if the step disappeared. A familiar label, an existing route or a matching screen for another role is insufficient justification.
+
+Try the shortest path first. Can a direct action, an inline section or a state of the current page do the job? Keep a separate page when the task needs its own context or a destination people return to. Use a dialog for a decision that must interrupt work and a menu when people need to choose among actions. Give loading, empty and error states their own mock scenarios where useful without automatically adding destinations.
+
+Trace one task through its data, state owner, service boundary, pending state, result and recovery. Specify what persists, resets or must never be stored. Use synthetic fixtures. For React wiring follow [From a brief](from-brief.md).
 
 **First viewport test.** At the smallest supported size, without scrolling, hovering or coaching, can someone name the current context, the next useful action and its likely result? Can they find a meaningful alternative such as changing the date, cancelling or continuing without optional setup? Make the primary path easy to distinguish. Keep alternatives discoverable with less visual weight. Explain blocked actions and show a way forward. On a reading or monitoring screen, prioritize the content or signal. Keep consequential details visible before commitment.
 
