@@ -36,9 +36,13 @@ Pick cases that fit the product. Include the normal path and the most consequent
 
 ### Review an interactive mock
 
-1. Open the same scenario in Studio and directly without the shell. On mobile and desktop, open the profile, menus, dialogs and recovery states. Tab through the controls and inspect their accessible names. Flag any reviewer-only action reachable inside the product, even if hidden in the initial screenshot.
-2. Change the simulated participant or trigger a failure from the shell. Verify the user sees the appropriate data, error and recovery actions. Check that the product can complete its own steps without a Studio button.
-3. Capture the product viewport alone. Include a separate shell screenshot when reviewing Studio itself. Record the scenario and any [boundary violation](from-brief.md#keep-review-controls-outside-the-product-ui) before handoff.
+1. Run every React mock directly, including standalone previews. Repeat the same scenario in Studio when available. On mobile and desktop, open the profile, menus, dialogs and recovery states. Tab through the controls and inspect their accessible names. Flag reviewer instructions, test codes, environment notes or simulation controls inside the product, even if hidden in the initial screenshot.
+2. Change the simulated participant or trigger a failure from the shell or launcher. Verify the user sees the appropriate data, error and recovery actions. Check that the product can complete its own steps without a Studio button.
+3. For each action, name the user goal and verify the promised result. Save the second item in a filtered list, reopen it and check the first is unchanged. Back should restore the filter, scroll and focus. Remove dead links, empty destinations and buttons that only announce success without doing the work.
+4. Repeat as a viewer and an editor. Check that the profile describes the active account and navigation reflects its permissions. Follow a deep link to the second item. Reject a generic dashboard, the first item or another role's controls in place of the requested detail or an access explanation.
+5. Try a sensitive step with a synthetic marker. Verify typing, paste and autofill cannot populate a secret, and success and failure cause no external request. Cancel a discard warning and verify the draft survives.
+6. Exercise optional effects separately. For example, save an event with “Notify guests” off by default, then repeat with it selected. Check both outcomes in the simulated recipient's view.
+7. Capture the product viewport alone. Include a separate shell screenshot when reviewing Studio itself. Record the scenario and any [boundary violation](from-brief.md#keep-review-controls-outside-the-product-ui) before handoff.
 
 ### What does an empty screen mean?
 
