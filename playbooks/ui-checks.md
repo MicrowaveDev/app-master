@@ -50,6 +50,13 @@ When a function moves or disappears, revisit its parent menu, page and entry poi
 6. Exercise optional effects separately. For example, save an event with “Notify guests” off by default, then repeat with it selected. Check both outcomes in the simulated recipient's view.
 7. Capture the product viewport alone. Include a separate shell screenshot when reviewing Studio itself. Record the scenario and any [boundary violation](from-brief.md#keep-review-controls-outside-the-product-ui) before handoff.
 
+### Inspect controls while they are open
+
+- Inventory each affected picker, disclosure, selection list and scale. Exercise each distinct control in context, including a second surface for shared components. Capture the closed, open and committed states at the narrowest supported size and on desktop. Include long options, the last item, keyboard focus and the edge of the viewport.
+- Check keyboard and touch selection, cancellation, focus return and retained input. Distinguish hover, focus and selection. A selection must remain clear without color. For ordered scales preserve direction, endpoints and midpoint. Verify that an unset value, zero and clearing a value are distinguishable.
+- For sensitive choices, show what changes and who is affected before commitment. The collapsed summary and icon must reflect the actual scope, including mixed or unavailable recipients.
+- Browser and OS pickers can render outside the captured page. Inspect the open picker on each supported platform where possible and record any gaps. A screenshot of its trigger alone cannot verify the popup. Keep native controls where they serve the task. Replacements need equivalent keyboard access, accessible names, error recovery and dismissal.
+
 ### What does an empty screen mean?
 
 | Condition | Message and next step |
