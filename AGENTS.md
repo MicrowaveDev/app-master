@@ -7,6 +7,11 @@ Keep policy, storage, pricing and authorization in the caller.
 Document API changes in README.md and review the package files allowlist.
 Run npm test and npm pack --dry-run before handoff. Do not publish to npm.
 
+Before designing, implementing or reviewing an interface, use the
+[UI design and review guide](playbooks/ui-design-review.md). Include the
+guide and affected flows in implementation handoffs. Share the guide and
+flow checks with reviewers after their unaided first pass.
+
 For new mock-first applications follow [From a brief](playbooks/from-brief.md).
 The [reference project](examples/reference-app/README.md) and
 [comparison runner](examples/compare/README.md) have independent installs.

@@ -1,0 +1,47 @@
+# Designing and reviewing interfaces
+
+Use this guide before layout and again on the working result. Follow the product’s design system, platform conventions and supported sizes. Copy only the relevant [templates](ui-templates.md) into the destination project. Use [interface checks](ui-checks.md) for detailed inspection.
+
+## Choose the scope
+
+- **New product or redesign** — compare directions on a small working slice before expanding. Respect any direction the owner has already fixed.
+- **Single control or targeted fix** — start with the affected task, keep the existing system, inspect neighbors and test the nearest failure and return path. Skip unrelated exploration.
+- **Concepts or screenshots only** — deliver the requested views and list interactions still unverified. **Review only** ends with findings and recommendations. Stop at any earlier boundary in the brief.
+
+## 1. Turn the brief into an architecture
+
+Describe who arrives, what they already know, what they need now and how they recognize success. Separate requirements, assumptions, open decisions and exclusions. Include first use and return visits.
+
+Map destinations, navigation, entry points and Back behavior before arranging controls. Give key screens stable IDs. Trace one task through its data, state owner, service boundary, pending state, result and recovery. Specify what persists, resets or must never be stored. Use synthetic fixtures. For React wiring follow [From a brief](from-brief.md).
+
+**First viewport test.** At the smallest supported size, without scrolling, hovering or coaching, can someone name the current context, the next useful action and its likely result? Can they find a meaningful alternative such as changing the date, cancelling or continuing without optional setup? Make the primary path easy to distinguish. Keep alternatives discoverable with less visual weight. Explain blocked actions and show a way forward. On a reading or monitoring screen, prioritize the content or signal. Keep consequential details visible before commitment.
+
+## 2. Compare two or three compositions
+
+Pick the same few decisive screens for each direction, including the result or recovery. Hold tasks, copy, fixtures, viewport, theme, state and fidelity constant. Vary information order, grouping, navigation or interaction model. Palette swaps do not test a different composition. For a redesign, include the current experience as a baseline and preserve known constraints.
+
+For example, compare these ways to find a Tuesday workshop and inspect its details. Render **both** the schedule and selected workshop in each direction.
+
+| Direction | Mobile | Desktop | Question to test |
+| --- | --- | --- | --- |
+| Agenda first | Date strip above chronological rows, detail opens full screen | Agenda with adjacent detail pane | Can a visitor compare nearby times and return to the same row? |
+| Calendar first | Week grid above the selected day, detail in a sheet | Month grid with a day panel and drill-down | Can a visitor spot another available day without losing the selection? |
+| Search first | Search above matching sessions, detail on a separate route | Filter column beside results with expandable detail | Can someone with only a topic find a session? |
+
+Keep the questions with the coordinator. Give reviewers neutral identifiers and equivalent starting points. Check the first rendered layout early, while revisions are cheap.
+
+## 3. Review independently before choosing
+
+Use the [review assignments](ui-templates.md) with separate visual and UX reviewers when authorized. Keep their observations independent of the author and each other until recorded. Withhold walkthroughs, preferred directions, design rationale, expected controls and prior verdicts. Rotate order when possible. Capture first impressions before revealing acceptance checks. If independent review is unavailable, label a self-check as such and record the gap.
+
+Compare observations per task and viewport. Reproduce blockers, fix within scope and rerun affected tasks. Show the owner matched views, task outcomes, tradeoffs, unresolved risks and a recommendation. Record the owner's explicit choice, revision and scope, or mark it pending. Silence, test results and reviewer preferences cannot select a direction. A choice authorizes only the work it covers.
+
+## 4. Establish the system and expand
+
+After selection, document the chosen layout rules, responsive changes, type scale, spacing, color and contrast, iconography, content conventions and component states. Reuse existing tokens and components where possible. Show a dense and a sparse example, keyboard focus, disabled controls and recovery. Apply the system to remaining in-scope screens in flow order. Recheck the whole journey, including deep links and return visits. Bring material departures back to the owner.
+
+## 5. Verify the result
+
+Run the [state and transition checks](ui-checks.md) on the actual surface. A pixel comparison detects visible drift against a matched reference. Identical images can preserve confusing copy or a hidden action. Interaction assertions establish specific outcomes. Observe unprompted task attempts to assess discoverability, comprehension and recovery. Report each kind of evidence separately.
+
+For every cited capture, open the linked file, match its description to the promised step, verify the rendered state and check all required viewports. Record missing coverage. Hand off the revision, runnable path where applicable, findings and decision status using the [templates](ui-templates.md). Keep product-specific evidence in the destination project.

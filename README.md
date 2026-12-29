@@ -194,6 +194,11 @@ text. The caller owns persistence, navigation, confirmation and rendering.
 
 ## Build from a brief
 
+Start with the [UI design and review guide](playbooks/ui-design-review.md)
+for new products, redesigns and focused fixes. Copy the
+[brief and review templates](playbooks/ui-templates.md) and run the
+[interface checks](playbooks/ui-checks.md) on the affected flows.
+
 Use the [agent workflow](playbooks/from-brief.md) and [runnable reference](examples/reference-app/README.md).
 The [visual comparison runner](examples/compare/README.md) checks two revisions
 or matching preview and app states. The [independent review MCP plan](plans/independent-review-mcp.md)

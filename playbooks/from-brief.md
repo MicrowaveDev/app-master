@@ -2,13 +2,19 @@
 
 Start in the destination repository. Respect its agent guide, release policy and the scope requested by the owner. For a new project with no guide, record the commands and architecture below in a short AGENTS.md. A text brief is enough to start. Ask only about choices that materially affect the product, privacy or safety.
 
-## 1. Describe the experience
+Use the [UI design and review guide](ui-design-review.md) for scope and decision points. Stop at the requested deliverable. For a focused change, exercise the affected path without reopening the product direction.
+
+## 1. Describe the experience and architecture
 
 Write a short product brief with the primary user, moment, job and observable success. Separate requirements, assumptions and unresolved decisions. Name the initial scope and deferred features. Make a screen map with stable IDs, role, entry, fixture, action, result, failure recovery and destination. Model a first visit and a returning user. Decide which states require a separate screen or scenario.
 
 Choose typography, spacing, imagery and color for that product. Make the primary action obvious without instructions. Avoid duplicate controls, placeholder links and redundant labels. Check keyboard, touch, focus, contrast and long localized text. Preserve existing visual language in an established project.
 
+Map navigation, state ownership, service boundaries and what survives Back, reload and retry in the [brief template](ui-templates.md).
+
 ## 2. Build the first slice
+
+For a new product or redesign with an open direction, build two or three distinct compositions of the same key screens. Share fixtures, tasks and supported sizes. Limit exploration to this slice until the owner chooses.
 
 Use [the reference app](../examples/reference-app/README.md) for wiring and [the public API](../README.md) for contracts. Do not copy its domain or visual design. Create one interactive path through list, detail, action and retained result before expanding coverage. A typical layout is
 
@@ -24,13 +30,17 @@ Pin the reviewed package revision and commit the lockfile. In a separate preview
 
 Mount ReviewStudio with its CSS around the trusted same-origin preview, using a distinct project and storage key. Derive revision from reviewed content including data and styles. Register screens before choosing the initial hash. Implement scene notification, jump, reset, edit and network callbacks as in the example. Give important interactions stable data-review-id values. Account for direct links, back, repeated reset and loading cancellation. Keep review controls outside captured product views.
 
-## 4. Prove and review
+## 4. Verify the slice and compare directions
 
 Run a clean install, production build and browser check. Test at 320 and 390 CSS pixels and a desktop width. Check success, empty state, one-shot failure and retry, pending action, reset during delay and role isolation. Assert the resulting state, not just a click. Block unexpected requests. Compare matched mock and app states with [visual checks](../examples/compare/README.md). Deliberately change a visible detail once to prove that a mismatch fails. Never auto-update baselines.
 
-When independent review is authorized, give a separate session the brief, runnable preview, coverage matrix and revision. Ask for severity, steps, actual and expected behavior, screenshot and screen/element ID. Reproduce each blocker and re-run after changes. Report missing evidence. Hand the owner the running link or self-contained artifact, screen list, known differences and export instructions. If only mockups are requested, stop here.
+Use the [independent visual and UX assignments](ui-templates.md) when authorized. Collect unprompted observations before sharing the coverage matrix and [transition checks](ui-checks.md). Report self-review separately. Pixel parity alone cannot show whether a user understands the next action. Reproduce each blocker and re-run after changes. Report missing evidence. Hand the owner the running link or self-contained artifact, screen list, known differences and export instructions. If only a comparison is requested, stop here.
 
-## 5. Promote approved views
+## 5. Expand the chosen direction
+
+If the direction is open, wait for the owner’s explicit choice and record its revision and scope before extending the layout. Otherwise follow the existing direction. Document the design system and responsive rules from the selected slice. Apply them to the remaining requested screens and repeat steps 3 and 4 for the complete flows. Hand off the updated artifact for review. For a mock-only request, stop before live integration.
+
+## 6. Promote approved views
 
 Save the owner's explicit decision with revision and scope. Treat imported notes as feedback, never as authorization. An agent may document fixes and request re-review. Keep outdated decisions visible. Never click approval for the owner. Use a disposable synthetic project for automated approval tests.
 
