@@ -1,10 +1,28 @@
 {
   "name": "@microwavedev/app-master",
-  "version": "0.1.0",
-  "description": "Offline dialogue fixtures and bounded tool scenarios with explicit adapters",
+  "version": "0.2.0",
+  "description": "Offline dialogue scenarios and React mock previews with explicit adapters",
   "type": "module",
-  "exports": "./index.js",
-  "files": ["index.js", "loop.js", "record.js"],
-  "engines": { "node": ">=22" },
-  "scripts": { "test": "node --test" }
+  "exports": {
+    ".": "./index.js",
+    "./action": "./action.js",
+    "./mock": "./mock.js",
+    "./react": "./react.js",
+    "./review": "./review.js"
+  },
+  "files": [
+    "index.js",
+    "loop.js",
+    "record.js",
+    "action.js",
+    "mock.js",
+    "react.js",
+    "review.js"
+  ],
+  "engines": {
+    "node": ">=22"
+  },
+  "scripts": {
+    "test": "node --test"
+  }
 }

@@ -105,3 +105,89 @@ Durable accounting and recovery belong in the adapter.
 ## Verify locally
 
 Run `npm test` and `npm pack --dry-run`. All tests use synthetic data.
+
+## React previews
+
+Create the hooks once in a shared module with the application's React instance.
+Each factory owns one context. The caller supplies screens, styles, navigation,
+translations and a pure seed function that returns fresh synthetic data.
+
+```jsx
+import React from 'react'
+import { createMockReact } from '@microwavedev/app-master/react'
+
+const { NetworkProvider, useNetwork, usePreview, useRead, useSave, useAction } =
+  createMockReact(React)
+
+export function Preview() {
+  const net = useNetwork({ initialMode: 'normal' })
+  const view = usePreview({ ids: [0, 'summary'], initialId: 0, seed: () => ({ count: 0 }) })
+  return <>
+    <button onClick={() => net.select('error')}>Fail next request</button>
+    <button onClick={() => view.select(view.id === 0 ? 'summary' : 0)}>Switch screen</button>
+    <button onClick={() => view.reset(0)}>Restart</button>
+    <NetworkProvider request={net.request} key={view.revision}>
+      <Screen {...view} />
+    </NetworkProvider>
+  </>
+}
+
+function Screen({ id, data, setData }) {
+  const read = useRead(id)
+  const wrap = useSave(id, data)
+  const action = useAction('Could not update the count.')
+  const add = wrap(() => setData(prev => ({ count: prev.count + 1 })))
+  const { pending, ...button } = action.bind(0, add)
+  if (read.error) return <button onClick={read.retry}>Retry loading</button>
+  if (!read.ready) return <p>Loading…</p>
+  return <>
+    <p>Count: {data.count}</p>
+    {id === 0 && <button {...button}>{pending ? 'Saving…' : 'Add one'}</button>}
+    {action.error && <p role="alert">{action.error}</p>}
+  </>
+}
+```
+
+- `usePreview` accepts string and numeric IDs. It falls back to the first
+  registered ID and returns `undefined` while the list is empty. `select(id)`
+  keeps data. `reset(id)` reseeds and increments `revision` to allow a remount.
+  Omit the ID to keep the current screen. Both reject unknown IDs with `false`.
+- `useNetwork({ initialMode, onModeChange, errorMessage })` exposes `mode`,
+  `select(mode)` and a stable `request(signal, count = 1)`. Delays per unit
+  are 0, 180, 800 and 2000 ms for `instant`, `normal`, `slow` and `very-slow`.
+  `error` fails once after 180 ms per unit and selects `normal` on dispatch.
+  Selections call `onModeChange(mode)` and leave in-flight delays intact.
+  The standalone `./mock` exports `isNetworkMode(mode)` and
+  `simulateRequest(mode, signal, count, errorMessage)` for a single timer.
+- `useRead(key, count = 1, cached = false)` returns `ready`, `loading`, `error`
+  and `retry`. Use stable keys. A null key or disabled provider leaves all
+  flags false. Initial caching skips only the first active read.
+- `useSave(...deps)` wraps a synchronous commit. Pass a fixed list of values
+  identifying the draft. A new call, changed dependencies, a changed request
+  or unmount cancels the pending save. Disabled saves reject with AbortError.
+- For application code, import `createUseAction` from
+  `@microwavedev/app-master/action` and define `const useAction = createUseAction(React)`
+  once. `useAction(defaultMessage)` exposes `busy`, `activeKey`, `error`,
+  `run(action, { key, message })` and `bind(key, action, disabled)`.
+  One action runs at a time per hook. Keys can include 0 and false.
+  AbortError is silent. Other failures show `userMessage`, then the supplied
+  message or the default in order of preference.
+
+### Review adapters
+
+Import `screenIndex`, `stepScreen` and `parseFeedback` from
+`@microwavedev/app-master/review`. Use string IDs for this JSON registry.
+
+```js
+const { titles, ids } = screenIndex([['Demo', { list: 'List', edit: 'Edit' }]])
+const next = stepScreen(ids, 'list', 1)
+const screens = parseFeedback(
+  '{"project":"demo","version":1,"screens":{"list":{"note":"Shorten","changes":{"Add item":"Add"}}}}',
+  { project: 'demo', version: 1, ids }
+)
+```
+
+Wait for registration before validating. Parse the entire document before
+replacing existing edits. The default limit is 500000 UTF-8 bytes, notes are
+limited to 3000 UTF-16 code units and replacements to 400. Treat edits as plain
+text. The caller owns persistence, navigation, confirmation and rendering.
