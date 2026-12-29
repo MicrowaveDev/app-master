@@ -23,6 +23,8 @@ Complete this map before the first mock. Keep it with the brief or plan and reus
 | S2 · Workshop page | Attendee checking a session before travelling | S1 or shared link | Read time, venue and booking details. Cancel a booking | The details need a shareable destination | Open W1 or return to the same date, filter and row in S1 |
 | W1 · Cancel booking dialog | Booked attendee about to release a place | S2 → Cancel booking | Show the session and consequence. Keep or release the place | Another attendee may take the place immediately | Update S2 on success. On dismissal keep the booking and restore focus |
 
+Group equivalent entry points in the map. Before implementation, record any difference in navigation or state restoration, the affected roles and the product reason. For example, guests can reach urgent help immediately without sign-in or a blocking confirmation, even when Profile requires authentication. Never expose protected data or restore private input across accounts.
+
 Record simplifications beside the map. For example, remove the “Options” menu when its only remaining action is “Copy address”. Put that action beside the venue in S2. Retain W1 because skipping the decision risks losing a booking.
 
 ### Scenario checks

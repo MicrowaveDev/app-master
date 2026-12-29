@@ -121,6 +121,8 @@ Test Back, cancel, retry and reload separately. Ignore late responses for an ear
 
 Run the relevant checks in the real component. Compare before and after at the same size. For small changes, focus on the affected control, its neighbors and the closest failure path.
 
+**Compare equivalent destinations.** In both Review Studio and the standalone preview, reset to the same filtered, scrolled screen with an unfinished draft before opening each destination. Compare transitions and headers with normal and reduced motion. Test the visible return control and system Back separately. Verify the filter, draft, scroll and opener focus on return. Repeat as a guest and check access and any differences against the [page and window map](ui-templates.md#page-and-window-map).
+
 1. **Start from defaults.** Check the primary action with missing, partial and valid input. Exercise cancellation and a rejected action. Confirm that opening settings alone causes no unexpected capture, permission prompt, payment or network request.
 2. **Use both keyboard and pointer.** Tab to the first row, hover the last, move away, then press Enter. The keyboard target should remain identifiable. Open help with focus and click, dismiss with Escape and check focus returns. Replace distracting outlines only with an equally visible keyboard cue. Check that shortcuts leave text entry alone.
 3. **Inspect boundaries.** Open a real menu, select an item and reopen it. Check the first and last options, scrolling, rounded corners and popovers near window edges. Look for clipped highlights, double borders and focus rings competing with selection. Test a long label, an empty value and a realistic localized string.

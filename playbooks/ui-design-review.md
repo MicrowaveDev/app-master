@@ -16,6 +16,8 @@ Before designing any mock, write or update the [page and window map](ui-template
 
 Try the shortest path first. Can a direct action, an inline section or a state of the current page do the job? Keep a separate page when the task needs its own context or a destination people return to. Use a dialog for a decision that must interrupt work and a menu when people need to choose among actions. Give loading, empty and error states their own mock scenarios where useful without automatically adding destinations.
 
+Give equivalent navigation choices, such as Profile and Help in the header, the same transition, header layout and return behavior. Respect reduced motion on entry and return. Both the visible return control and system Back should restore the task, permitted draft input, scroll position and focus on the opener.
+
 Trace one task through its data, state owner, service boundary, pending state, result and recovery. Specify what persists, resets or must never be stored. Use synthetic fixtures. For React wiring follow [From a brief](from-brief.md).
 
 **First viewport test.** At the smallest supported size, without scrolling, hovering or coaching, can someone name the current context, the next useful action and its likely result? Can they find a meaningful alternative such as changing the date, cancelling or continuing without optional setup? Make the primary path easy to distinguish. Keep alternatives discoverable with less visual weight. Explain blocked actions and show a way forward. On a reading or monitoring screen, prioritize the content or signal. Keep consequential details visible before commitment.
