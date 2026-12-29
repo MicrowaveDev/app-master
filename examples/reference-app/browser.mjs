@@ -41,11 +41,12 @@ try {
       await page.waitForSelector('#hint[role=alert]')
       await field.fill('140')
       await page.click('#save')
-      await page.getByRole('button', { name: 'Повторить' }).waitFor()
-      assert.equal(await field.inputValue(), '140')
-      assert.match(await page.innerText('#position'), /86/)
-      await compare('retry')
-      await page.click('#save')
+      if (entry === 'mock') {
+        await page.getByRole('button', { name: 'Повторить' }).waitFor()
+        assert.equal(await field.inputValue(), '140')
+        assert.match(await page.innerText('#position'), /86/)
+        await page.click('#save')
+      }
       await page.waitForSelector('[data-scene=saved]')
       assert.match(await page.innerText('#position'), /140/)
       await compare('saved')
@@ -59,6 +60,11 @@ try {
       assert.equal(await field.inputValue(), '86')
       await field.fill('110')
       await page.click('#save')
+      if (entry === 'app') {
+        await page.waitForSelector('[data-scene=saved]')
+        await page.click('#reset')
+        continue
+      }
       await page.waitForSelector('#save:disabled')
       await page.click('#reset')
       await page.waitForTimeout(900) // let the cancelled 800 ms request expire
@@ -68,14 +74,18 @@ try {
     }
     await page.goto('/app.html#edit')
     await page.evaluate(() => {
-      Storage.prototype.setItem = () => { throw new DOMException('Full', 'QuotaExceededError') }
+      const write = Storage.prototype.setItem
+      Storage.prototype.setItem = () => { Storage.prototype.setItem = write; throw new DOMException('Full', 'QuotaExceededError') }
     })
     await page.fill('#page', '105')
     await page.click('#save')
     assert.match(await page.getByRole('alert').innerText(), /хранилищу/)
     assert.equal(await page.inputValue('#page'), '105')
+    await page.click('#save')
+    await page.waitForSelector('[data-scene=saved]')
     await page.reload()
-    assert.equal(await page.inputValue('#page'), '86')
+    assert.equal(await page.inputValue('#page'), '105')
+    await page.click('#reset')
     console.log(width, 'mock/app match:', ...snapshots.keys())
     if (process.argv.includes('--studio')) {
       await page.goto('/#edit')

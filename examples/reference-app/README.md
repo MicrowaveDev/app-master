@@ -19,9 +19,9 @@ Open the loopback address printed by Vite.
 | `/mock.html` | In-memory bookmark. Reload to restore page 86. |
 | `/app.html` | Browser storage adapter. Save page 140 and reload to see it again. “Сбросить пример” removes just `reference-reader.page` and restores page 86. |
 
-Both standalone entries mount the same React views and scoped CSS from `reader.jsx` and `reader.css`. The adapters in `mock.jsx` and `app.jsx` implement synchronous read, write and reset. The shared form uses App Master’s simulated request before writing. There is no remote synchronization.
+Both standalone entries mount the same React views and scoped CSS from `reader.jsx` and `reader.css`. The adapters in `mock.jsx` and `app.jsx` implement synchronous read, write and reset. Only the mock adapter simulates a network request. The app writes directly to browser storage. There is no remote synchronization.
 
-Use a fresh browser context for each comparison. Start either entry at `#book`, `#edit` or `#saved` (a confirmation fixture). Try `/mock.html?network=error#edit` and `/app.html?network=error#edit` with the same viewport and input. The first valid save fails once. Retry without changing the draft. With `?network=slow#edit`, reset during save to cancel it. The default is instant. Stable selectors include `[data-scene="edit"]`, `#page`, `#save`, `#position` and `#reset`.
+Use a fresh browser context for each comparison. Start either entry at `#book`, `#edit` or `#saved` (a confirmation fixture). Try `/mock.html?network=error#edit` to simulate a network failure. The first valid save fails once. Retry without changing the draft. With `?network=slow#edit`, reset during save to cancel it. The default is instant. Stable selectors include `[data-scene="edit"]`, `#page`, `#save`, `#position` and `#reset`.
 
 The Studio bridge registers the three scenes, reports navigation and network changes, and resets the mock on a jump. Pick static labels to edit copy. Dynamic page numbers are fixture data. Studio feedback uses a separate storage key. Vite hashes source files and package metadata at startup or build time for the revision. Restart the dev server after edits before reviewing a new revision.
 
@@ -36,7 +36,7 @@ npm run build
 npm run preview
 ```
 
-Each browser command starts and closes its own loopback Vite server. `npm test` exercises both standalone routes at 320×800 and 1024×800, compares screenshots in memory for book, form, failure and success, and checks validation, retry, cancellation, reset, persistence and storage failure. `npm run test:studio` also verifies the iframe deep link, save and hash navigation. The production build includes all three entries. The Studio checks and production build require the integrated root exports for `./studio` and `./studio.css`.
+Each browser command starts and closes its own loopback Vite server. `npm test` exercises both standalone routes at 320×800 and 1024×800, compares screenshots in memory for book, form and success, and checks validation, retry, cancellation, reset, persistence and storage failure. `npm run test:studio` also verifies the iframe deep link, save and hash navigation. The production build includes all three entries. The Studio checks and production build require the integrated root exports for `./studio` and `./studio.css`.
 
 After building, run `node review-check.mjs` to exercise local decisions on a
 disposable synthetic project. Use `npm run preview` to review the immutable
