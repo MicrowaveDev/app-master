@@ -256,3 +256,28 @@ decoded RGBA frames and compareScreens for a list of expected case IDs and
 two maps of frames. The example runner provides browser capture and PNG
 reports. Use the same browser build and fonts for both sides. A difference
 is evidence to review. It does not update the baseline.
+
+### Optional Studio filters
+
+Pass `filters` to ReviewStudio to add a selector next to «Макеты». Omit it for
+the original header. Studio supplies «Все». Each option needs a distinct label
+and a nonempty subset of registered IDs. Use disjoint variants for a second
+selector. Registration order determines the first screen and navigation order.
+
+```jsx
+<ReviewStudio {...props} filters={[
+  { label: 'Reading', ids: ['book', 'edit'] },
+  { label: 'Progress', variants: [
+    { label: 'Draft', ids: ['edit'] },
+    { label: 'Complete', ids: ['saved'] },
+  ] },
+]} />
+```
+
+The counter, arrows, list and search use the visible subset. Selecting a filter
+keeps a matching screen or opens the first match via the iframe's optional
+`selectScreen(id)` method. Implement it for continuous preview state, report
+the resulting `parent.scene(id)` as usual, and return false to reject a switch.
+Without it Studio uses `jump(id)`. Index selections, arrows and explicit restarts
+still call `jump`. Links and notes can open hidden screens, clearing an incompatible
+filter. Feedback, approval totals and exports always cover the full registry.

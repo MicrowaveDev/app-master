@@ -1,5 +1,5 @@
 import React, { useEffect, useLayoutEffect, useRef, useState } from 'react'
-import { screenIndex, stepScreen } from './review.js'
+import { screenIndex, screenFilters, stepScreen } from './review.js'
 import {
   maxBytes,
   serialize,
@@ -91,6 +91,7 @@ function Shell({
   network: hasNetwork = true,
   allowApproval = true,
   feedbackLabel = title,
+  filters,
 }) {
   const frame = useRef(),
     dialog = useRef(),
@@ -113,8 +114,26 @@ function Shell({
   const [marks, setMarks] = useState({}),
     [marksBlocked, blockMarks] = useState(false)
   const marksKey = 'review-studio.approvals.' + JSON.stringify([project, storageKey])
-  const { titles, ids: keys } = screenIndex(groups),
-    i = keys.indexOf(id)
+  const [filter, setFilter] = useState('')
+  const { titles, ids: keys } = screenIndex(groups)
+  const options = screenFilters(keys, filters)
+  const active = options.find(item => item.label === filter && item.ids.includes(id))
+  const variant = active?.variants?.find(item => item.ids.includes(id))
+  const visible = variant?.ids ?? active?.ids ?? keys
+  const i = visible.indexOf(id)
+  const matches = groups.map(([name, entries]) => [name, Object.keys(entries).filter(k =>
+    visible.includes(k) && (name + ' ' + titles[k] + ' ' + k).toLowerCase().includes(q.trim().toLowerCase()),
+  )])
+  function choose(item, subset) {
+    const ids = subset?.ids ?? item?.ids ?? keys
+    if (!ids.includes(id)) {
+      const preview = win()
+      if (preview.selectScreen) {
+        if (preview.selectScreen(ids[0]) === false) return
+      } else preview.jump(ids[0])
+    }
+    setFilter(item?.label ?? '')
+  }
   const current = data[id] || {},
     changes = current.changes || {},
     comments = current.comments || []
@@ -251,6 +270,8 @@ function Shell({
       networkChanged: setNetwork,
       scene(k) {
         if (!registry.current.includes(k)) return
+        setFilter(previous => screenFilters(registry.current, filters)
+          .some(item => item.label === previous && item.ids.includes(k)) ? previous : '')
         setId(k)
         setEdit(false)
         setPicking(false)
@@ -391,7 +412,7 @@ function Shell({
     setPanel('')
     setEdit(on)
   }
-  const step = (dir) => jump(stepScreen(keys, id, dir))
+  const step = (dir) => jump(stepScreen(visible, id, dir))
   function download() {
     const blob = new Blob([serialize(project, data).file], { type: 'application/json' })
     const a = document.createElement('a')
@@ -454,9 +475,24 @@ function Shell({
               <PanelsTopLeft size={17} />
               <span>Макеты</span>
               <em>
-                {i + 1} / {keys.length}
+                {i + 1} / {visible.length}
               </em>
             </button>
+            {options.length > 0 && (
+              <div className="filters">
+                <select aria-label="Фильтр макетов" value={active?.label ?? ''}
+                  onChange={e => choose(options.find(item => item.label === e.target.value))}>
+                  <option value="">Все</option>
+                  {options.map(item => <option key={item.label}>{item.label}</option>)}
+                </select>
+                {variant && (
+                  <select aria-label="Вариант макета" value={variant.label}
+                    onChange={e => choose(active, active.variants.find(item => item.label === e.target.value))}>
+                    {active.variants.map(item => <option key={item.label}>{item.label}</option>)}
+                  </select>
+                )}
+              </div>
+            )}
             <div className="control">
               <button title="Предыдущий экран" onClick={() => step(-1)}>
                 <ChevronLeft size={18} />
@@ -516,7 +552,7 @@ function Shell({
               {panel === 'comment'
                 ? 'Комментарий к элементу'
                 : panel === 'index'
-                  ? 'Все экраны'
+                  ? variant?.label ?? active?.label ?? 'Все экраны'
                   : panel === 'copy'
                     ? 'Изменить текст'
                     : 'Правки'}
@@ -573,10 +609,7 @@ function Shell({
               {decisionsVisible() && Object.keys(marks).length > 0 && (
                 <p>Утверждено {keys.filter(k => screenStatus(k) === 'Утверждено').length} из {keys.length}</p>
               )}
-              {groups.map(([name, ids]) => {
-                const list = Object.keys(ids).filter((k) =>
-                  (name + ' ' + ids[k] + ' ' + k).toLowerCase().includes(q.trim().toLowerCase()),
-                )
+              {matches.map(([name, list]) => {
                 return list.length ? (
                   <section key={name}>
                     <h3>{name}</h3>
@@ -587,9 +620,9 @@ function Shell({
                         aria-current={id === k ? 'page' : undefined}
                         onClick={() => jump(k)}
                       >
-                        <em>{keys.indexOf(k) + 1}</em>
+                        <em>{visible.indexOf(k) + 1}</em>
                         <span>
-                          {ids[k]}
+                          {titles[k]}
                           {decisionsVisible() && (marks[k] || data[k]) && <small>{screenStatus(k)}</small>}
                         </span>
                         {data[k] && <MessageSquare size={15} />}
@@ -598,11 +631,7 @@ function Shell({
                   </section>
                 ) : null
               })}
-              {!groups.some(([name, ids]) =>
-                Object.keys(ids).some((k) =>
-                  (name + ' ' + ids[k] + ' ' + k).toLowerCase().includes(q.trim().toLowerCase()),
-                ),
-              ) && <p>Нет совпадений</p>}
+              {!matches.some(([, list]) => list.length) && <p>Нет совпадений</p>}
             </>
           )}
           {panel === 'copy' && (

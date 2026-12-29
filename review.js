@@ -50,3 +50,22 @@ export function parseFeedback(text, { project, version, ids, maxBytes = 500000 }
   }
   return result
 }
+
+// A filter is only a projection. Feedback and deep links always use screenIndex.
+export function screenFilters(ids, filters = []) {
+  if (!ids.length || !filters.length) return []
+  const labels = new Set(['Все'])
+  function option(item, seen) {
+    if (!item.label?.trim() || seen.has(item.label)) throw new TypeError('Invalid filter label')
+    seen.add(item.label)
+    if (!Array.isArray(item.ids) || !item.ids.length || item.ids.some(id => !ids.includes(id)))
+      throw new TypeError('Unknown or empty screen filter')
+    return { label: item.label, ids: ids.filter(id => item.ids.includes(id)) }
+  }
+  return filters.map(item => {
+    if (!item.variants) return option(item, labels)
+    const names = new Set()
+    const variants = item.variants.map(value => option(value, names))
+    return { ...option({ label: item.label, ids: variants.flatMap(v => v.ids) }, labels), variants }
+  })
+}

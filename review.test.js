@@ -1,6 +1,6 @@
 import test from 'node:test'
 import assert from 'node:assert/strict'
-import { screenIndex, stepScreen, parseFeedback } from '@microwavedev/app-master/review'
+import { screenIndex, screenFilters, stepScreen, parseFeedback } from '@microwavedev/app-master/review'
 
 test('late registry, cyclic navigation, duplicate keys', () => {
   assert.equal(stepScreen(screenIndex([]).ids, 'b', 1), undefined)
@@ -26,4 +26,20 @@ test('validate every entry before accepting a review', () => {
   assert.throws(() => parse({ b: {} }))
   assert.throws(() => parseFeedback('{"project":"other","version":1,"screens":{}}', options))
   assert.throws(() => parseFeedback('"é"', { ...options, maxBytes: 3 }), /size/)
+})
+
+test('screen filters preserve registry order, validate variants and leave the full index intact', () => {
+  const ids = ['a', 'b', 'c']
+  const config = [{ label: 'Short', ids: ['c', 'a'] }, { label: 'Examples', variants: [
+    { label: 'One', ids: ['a'] }, { label: 'Two', ids: ['b'] },
+  ] }]
+  assert.deepEqual(screenFilters([], config), [])
+  assert.deepEqual(screenFilters(ids), [])
+  const [short, examples] = screenFilters(ids, config)
+  assert.deepEqual(short.ids, ['a', 'c'])
+  assert.deepEqual(examples.ids, ['a', 'b'])
+  assert.equal(stepScreen(short.ids, 'c', 1), 'a')
+  assert.deepEqual(ids, ['a', 'b', 'c'])
+  for (const bad of [[], ['missing']]) assert.throws(() => screenFilters(ids, [{label:'X', ids:bad}]))
+  assert.throws(() => screenFilters(ids, [config[0], config[0]]))
 })

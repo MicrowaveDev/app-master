@@ -275,3 +275,47 @@
   margin-bottom: 6px;
 }
 .am-studio .decision p { overflow-wrap: anywhere; }
+
+.am-studio .filters {
+  display: flex;
+  gap: 6px;
+  margin-right: auto;
+}
+.am-studio .filters select {
+  font: inherit;
+  font-weight: 650;
+  color: #d2f5af;
+  background: #283029;
+  border: 1px solid #39423b;
+  border-radius: 12px;
+  min-height: 44px;
+  padding: 0 8px;
+  max-width: 16vw;
+  text-overflow: ellipsis;
+  cursor: pointer;
+}
+.am-studio .filters select:focus-visible {
+  outline: 2px solid #c3ec99;
+}
+.am-studio header:has(.filters) .scene {
+  max-width: 20vw;
+}
+@media (max-width: 1090px) {
+  .am-studio header:has(.filters) {
+    height: auto;
+    flex-wrap: wrap;
+    padding-block: 4px;
+    row-gap: 4px;
+  }
+  .am-studio .filters {
+    order: 1;
+    flex-basis: 100%;
+  }
+  .am-studio .filters select {
+    flex: 1;
+    max-width: none;
+  }
+  .am-studio header:has(.filters) .index span {
+    display: inline;
+  }
+}
