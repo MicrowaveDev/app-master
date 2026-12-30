@@ -42,6 +42,16 @@ Verify direct URLs, controls, keyboard dismissal and focus return, overflow, one
 
 The history view should sort newest first, show date and time in the viewer's locale, expose archived versions on request and compare two revisions of the same alternative. Preserve version-specific links, feedback and exports. Never transfer approval to a newer version. Support legacy configurations, missing snapshots and stale imports. Test time zones, identical timestamps, removed revisions, archive recovery and cross-version isolation. V7a simulates this metadata without introducing storage or historical claims.
 
+## V8.1 · Consistent single selection
+
+The owner requested a shared StudioSelect based on the active preview switcher at 57bcf9f. The Studio session owns implementation, guidance and regression tests in this repository. Preserve historical V7a studies, product controls and the multi-selection picker.
+
+- Header — filter screens by role and choose a dependent scenario. Retain the current draft and the empty “all” value.
+- Design bar and recovery — choose a version with status, keep unavailable rows disabled and preserve the applied value on rejection.
+- Screen index and comparison dialogs — select network mode, named state and viewport width. Keep empty initial state and automatic width (zero). Preserve apply and cancel semantics.
+- All seven sites and the original switcher share keyboard and touch behavior, selected mark, wrapping labels, viewport-aware placement and focus return. Reserve the count for preview switching. Escape dismisses the list before its parent dialog.
+- Document the Studio-only rule against native single selects and enforce it in automated checks. Verify at 320, 390 and desktop widths with actual open menus, including disabled rows and nested dialogs. Run package, reference and consumer smoke checks.
+
 ## Coordination log
 
 - V1–V5 verified · Studio session, package root on main, 9fe62e0 → 59587e4. [API and integration](../README.md) and [working example](../examples/reference-app/README.md). 32 tests passed, package dry run contained 16 files. Coordinator repeated Chromium checks at 320 and 1024 px. Review caught two comment attribution errors. Forward now preserves the edited context and a sample that has navigated away cannot open feedback for the starting scene.
