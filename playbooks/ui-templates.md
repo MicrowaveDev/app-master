@@ -39,7 +39,7 @@ Send each reviewer only their assignment, neutral builds or captures, audience, 
 
 **Visual reviewer**
 
-> Inspect each version at [sizes] as [audience]. Before interacting, record the first three things you notice and the action or content you think matters most. Then compare hierarchy, typography, visual weight, grouping, alignment, rhythm and consistency across screens. Point to a specific element and describe its effect at each size. Record observations before suggesting changes.
+> Inspect each version at [sizes] as [audience]. Glance without reading. Mark the first three things you notice in order and draw boundaries around items that belong together. Then read the screen and name the action or content you think matters most. Compare hierarchy, typography, visual weight, grouping, alignment, rhythm and consistency across screens. Point to a specific element and describe its effect at each size. Record observations before suggesting changes.
 
 **UX reviewer**
 
@@ -50,6 +50,8 @@ Example task cards for a synthetic workshop schedule
 1. You have Tuesday afternoon free. Find a ceramics workshop you could attend and tell me when it ends.
 2. That time no longer works. Find another option and compare it with your first choice.
 3. Your connection failed while checking availability. Find out whether there is still space.
+4. Keep a detailed workshop note for yourself. When you finish, tell me who can read it and how you know.
+5. Look at [unmarked grayscale capture of a completed survey]. What rating did you give the workshop? Point to the evidence.
 
 ## Second pass and handoff
 
@@ -68,6 +70,13 @@ Synthetic example for an independent visual pass
 | Screen / state / size | Intended priority → first noticed | Impact and priority | Evidence and retest |
 | --- | --- | --- | --- |
 | Schedule / first visit / 360 × 640 | Find the next workshop → introductory image | Fix before extending the layout. The only date selector sits below the fold with no visible cue to scroll. | Open the first-visit fixture at scroll top. Attach the initial viewport and repeat at the same size after the change. Check the populated view too. |
+
+### Layout evidence for the second pass
+
+- First-pass marks — attention order, perceived groups, reported audience or rating and the cue used
+- Surface — Studio iframe or standalone, measured product and visible width × height, threshold tested, keyboard state, focus and input length
+- Matched captures — baseline and compact links, scroll offset, measured gain with units, task benefit and readability or interaction costs
+- Scale — selected value and matching label, reviewer reading without color, mismatch or ambiguity
 
 ### Handoff details
 

@@ -53,7 +53,8 @@ When a function moves or disappears, revisit its parent menu, page and entry poi
 ### Inspect controls while they are open
 
 - Inventory each affected picker, disclosure, selection list and scale. Exercise each distinct control in context, including a second surface for shared components. Capture the closed, open and committed states at the narrowest supported size and on desktop. Include long options, the last item, keyboard focus and the edge of the viewport.
-- Check keyboard and touch selection, cancellation, focus return and retained input. Distinguish hover, focus and selection. A selection must remain clear without color. For ordered scales preserve direction, endpoints and midpoint. Verify that an unset value, zero and clearing a value are distinguishable.
+- Check keyboard and touch selection, cancellation, focus return and retained input. Distinguish hover, focus and selection. A selection must remain clear without color. Verify that an unset value, zero and clearing a value are distinguishable.
+- On ordered scales, align each label with its tick or value, including wrapped endpoints. Check direction and midpoint. Select an off-center value on each side. In grayscale, can someone point to the selected position and name its label without confusing it with a neighbor?
 - For sensitive choices, show what changes and who is affected before commitment. The collapsed summary and icon must reflect the actual scope, including mixed or unavailable recipients.
 - Browser and OS pickers can render outside the captured page. Inspect the open picker on each supported platform where possible and record any gaps. A screenshot of its trigger alone cannot verify the popup. Keep native controls where they serve the task. Replacements need equivalent keyboard access, accessible names, error recovery and dismissal.
 
@@ -85,15 +86,19 @@ Try the first visit with realistic defaults and no prior knowledge. Repeat with 
 
 ### Make the visual hierarchy deliberate
 
-Start with reading order and group related items by proximity. Use consistent alignment, type sizes and spacing before adding borders. Reserve strong contrast for important content, actions and warnings. Review realistic dense content as well as sparse states. At narrow widths decide what wraps, moves or scrolls. Preserve access to essential values and actions.
+Glance at the screen without reading. Trace the order of attention, outline the groups and point to the primary action or content. Then read the copy and compare with the intended hierarchy. Reserve strong contrast for important content, actions and warnings. If a badge outweighs the result, reduce its emphasis.
 
-Assign type roles for titles, section headings, values, body and supporting text. Check line height, line length, weight and truncation with real-length synthetic copy. Align comparable numbers and units. Use a smaller gap within each label/value pair than between groups. Squint at the whole screen. If a badge outweighs the result, reduce its weight before making everything else louder.
+Assign type roles for titles, section headings, values, body and supporting text. Check line height, line length, weight and truncation with real-length synthetic copy. Align comparable numbers and units. Check that headings stand out from body text and supporting text stays legible.
+
+Use at least three visibly distinct gaps. Keep a caption closest to its field, allow more room between related fields and leave the largest break between independent groups. A scale of 4/8/16/24/32 CSS pixels is one example. Choose from the product’s tokens and judge the visible gaps after text wraps.
 
 Use semantic controls with accessible names, roles and states. Check logical focus order and announcements for errors and asynchronous updates. Support text enlargement, sufficient contrast, usable touch targets and reduced motion where applicable. Test important distinctions without color. Check right-to-left layouts when supported.
 
 ### Compare screens and states
 
-- **Resize the same screen.** Compare an empty view, one item and a full view with long labels. Sweep through intermediate widths, especially just before and after a layout change. Keep the title, selection and next step easy to locate. Check for stranded controls, excessive gaps and crowded groups. Does the empty view explain how to start? Once populated, does the content take priority over onboarding?
+- **Resize the same screen.** Compare an empty view, one short item and a full view with long labels. On forms, repeat with short input and with all fields filled with long text, both with the software keyboard open and closed. Vary width and height independently just below and above each layout threshold. Measure the actual product viewport in the Studio iframe and standalone preview, including the visible area above the keyboard.
+- **Check reflow.** Keep the title, selection and next step easy to locate. Check for stranded controls, excessive gaps and crowded groups. Does the empty view explain how to start? Once populated, does the content take priority over onboarding?
+- **Test the gain from compression.** Pair baseline and compact captures at identical viewport, scroll position, data and focus. Measure the change in scroll distance to reach Save with access details visible, or count additional complete rows. Identify the task step this improves. Flag compression that gains no useful content or undermines legibility, grouping or touch targets.
 - **Read the series in order.** View adjacent screens together. What does each repeated illustration do for orientation, meaning or continuity? Try reducing or removing it on one screen. If the steps become easier to distinguish or the next action comes into view, reconsider its prominence. Give informative images a text equivalent and hide purely decorative ones from assistive technology.
 - **Read a chart aloud.** Identify the measure, units, range and time interval. Compare two known values against the fixture. Check that spacing and scale support that comparison and that changes of scale are explicit. Try zero, a missing interval and a single observation. Mark gaps without implying a measured zero or a continuous trend. Provide readable values without relying on color or hover.
 

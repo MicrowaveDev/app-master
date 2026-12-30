@@ -22,6 +22,8 @@ Trace one task through its data, state owner, service boundary, pending state, r
 
 **First viewport test.** At the smallest supported size, without scrolling, hovering or coaching, can someone name the current context, the next useful action and its likely result? Can they find a meaningful alternative such as changing the date, cancelling or continuing without optional setup? Make the primary path easy to distinguish. Keep alternatives discoverable with less visual weight. Explain blocked actions and show a way forward. On a reading or monitoring screen, prioritize the content or signal. Keep consequential details visible before commitment.
 
+Let longer content scroll naturally. Give a clear cue when the task continues below the fold. Avoid shrinking text, fields and spacing together to fit everything in the first viewport. Keep the current access setting visibly grouped with Save, even when Save is sticky. [Compare layouts](ui-checks.md#compare-screens-and-states) before keeping a denser version.
+
 ## 2. Compare two or three compositions
 
 Pick the same few decisive screens for each direction, including the result or recovery. Hold tasks, copy, fixtures, viewport, theme, state and fidelity constant. Vary information order, grouping, navigation or interaction model. Palette swaps do not test a different composition. For a redesign, include the current experience as a baseline and preserve known constraints.
