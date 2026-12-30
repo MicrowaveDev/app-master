@@ -16,9 +16,13 @@ Before designing any mock, write or update the [page and window map](ui-template
 
 Try the shortest path first. Can a direct action, an inline section or a state of the current page do the job? Keep a separate page when the task needs its own context or a destination people return to. Use a dialog for a decision that must interrupt work and a menu when people need to choose among actions. Give loading, empty and error states their own mock scenarios where useful without automatically adding destinations.
 
-**Multi-step forms.** Give each step one decision or topic. Group fields people answer together and let them skip each optional field independently. Keep an explicit zero distinct from a skipped answer. Show only the earlier answers needed for the current decision. When one changes, recheck dependent answers, preserve unrelated work and return to the interrupted step once conflicts are resolved. After a pause, resume there with the permitted draft.
+**Multi-step forms.** Give each step one decision or topic. Lead with the current question and its controls. Keep the form title and progress secondary. If a progress bar could be mistaken for an answer scale, try a compact step count. Group fields people answer together and let them skip each optional field independently. Keep an explicit zero distinct from a skipped answer. Omit routine hints repeated across steps.
 
-Keep one primary action in a consistent position. Omit routine hints repeated across steps. If people can finish early, give that option less visual weight and say what will be saved or submitted. [Test the whole form](ui-checks.md#walk-through-a-multi-step-form).
+Show only earlier answers needed for the current decision. Place each beside the question it informs, label its source and keep it distinct from the current input. For free text, use a self-contained question and a separately labeled, verbatim answer. This keeps the question grammatical even when the answer is a fragment or several sentences. Omit the reference when the answer is absent.
+
+Distinguish leaving the form from returning to the previous step through labels and placement. Keep one primary action in a consistent position. When available, give pause and early completion less visual weight and say what each saves or submits. After a pause, resume at the interrupted step with the permitted draft. Keep deletion separate from routine navigation and apply the draft safeguards below.
+
+Let people review and correct answers before submission. An inline summary may suffice. Make the final action name the outcome. When an answer changes, recheck dependent answers, preserve unrelated work and return to the interrupted step or review once conflicts are resolved. [Test the whole form](ui-checks.md#walk-through-a-multi-step-form).
 
 **Justify every modal interruption.** Record the trigger, the decision that cannot wait and why an inline action or undo would be insufficient. Let people go back without confirmation whenever return is safe and reversible.
 

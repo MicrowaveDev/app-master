@@ -52,9 +52,11 @@ When a function moves or disappears, revisit its parent menu, page and entry poi
 
 ### Walk through a multi-step form
 
-- Follow the [map](ui-templates.md#page-and-window-map) from entry to result at the narrowest supported width with the software keyboard open during input. Repeat by keyboard alone. Check that focus, the current question and the next action stay reachable.
+- Inspect every rendered step in [map](ui-templates.md#page-and-window-map) order at actual supported viewport sizes, including the final question and review state. Compare empty, short and long answers side by side. Read each question with and without earlier context. Check that wrapping preserves the grouping and that progress never looks like a second input.
+- Walk from entry to result at the narrowest supported width with the software keyboard open during input. Repeat by keyboard alone. Check that focus, the current question and the next action stay reachable.
 - Skip each optional field independently. Where zero is valid, compare the saved result for zero with a skipped answer. Edit an earlier answer that changes a later question. Check that stale answers cannot reach the result and that the interrupted step retains valid input.
-- Pause mid-step and reopen. Check the restored position and contents against the draft policy. Try early completion separately. Force a submission error, retry and verify one result with the expected answers.
+- Try Previous and Exit separately. Check their destinations and [draft protection](#test-interruptions-and-draft-loss). Pause mid-step and reopen. Check the restored position and contents against the draft policy. Try early completion separately.
+- From the final step, review a skipped field and a zero where supported. Correct an answer and return. Verify that review and editing submit nothing and the updated answer appears on review. Force a submission error, retry and verify one result with the expected answers.
 
 ### Test interruptions and draft loss
 
@@ -67,7 +69,8 @@ When a function moves or disappears, revisit its parent menu, page and entry poi
 
 - Inventory each affected picker, disclosure, selection list and scale. Exercise each distinct control in context, including a second surface for shared components. Capture the closed, open and committed states at the narrowest supported size and on desktop. Include long options, the last item, keyboard focus and the edge of the viewport.
 - Check keyboard and touch selection, cancellation, focus return and retained input. Distinguish hover, focus and selection. A selection must remain clear without color. Verify that an unset value, zero and clearing a value are distinguishable.
-- On ordered scales, align each label with its tick or value, including wrapped endpoints. Check direction and midpoint. Select an off-center value on each side. In grayscale, can someone point to the selected position and name its label without confusing it with a neighbor?
+- On ordered scales, align each label with its tick or value, including wrapped endpoints. Check direction and midpoint. For dense discrete scales, try a tick per choice, clearly labeled bounds and one readable marker showing the current value at its position. Select both ends and an off-center value on each side. Check for clipping and overlap. In grayscale, can someone point to the selected position and name its label without confusing it with a neighbor?
+- Move one increment by keyboard and select adjacent values by touch without precise dragging. Check that a screen reader conveys the question, bounds and current value or unanswered state. For optional scales, select a value (zero if valid), clear it and revisit. No marker or announcement should imply a selection after clearing.
 - For sensitive choices, show what changes and who is affected before commitment. The collapsed summary and icon must reflect the actual scope, including mixed or unavailable recipients.
 - Browser and OS pickers can render outside the captured page. Inspect the open picker on each supported platform where possible and record any gaps. A screenshot of its trigger alone cannot verify the popup. Keep native controls where they serve the task. Replacements need equivalent keyboard access, accessible names, error recovery and dismissal.
 
