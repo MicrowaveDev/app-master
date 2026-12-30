@@ -149,7 +149,11 @@ Test Back, cancel, retry and reload separately. Ignore late responses for an ear
 
 Run the relevant checks in the real component. Compare before and after at the same size. For small changes, focus on the affected control, its neighbors and the closest failure path.
 
-**Compare equivalent destinations.** In both Review Studio and the standalone preview, reset to the same filtered, scrolled screen with an unfinished draft before opening each destination. Compare transitions and headers with normal and reduced motion. Test the visible return control and system Back separately. Verify the filter, draft, scroll and opener focus on return. Repeat as a guest and check access and any differences against the [page and window map](ui-templates.md#page-and-window-map).
+**Compare equivalent destinations.** In both the review environment and the standalone preview, follow real links and compare each step with the [navigation matrix](ui-templates.md#page-and-window-map).
+
+- From the same filtered, scrolled task with a draft, try Profile → Back and Help → Back separately. Then try Profile → Help → Back → Back. Check each intermediate destination, filter, permitted draft, scroll and opener focus. Repeat with visible and system Back separately, with normal and reduced motion.
+- Open each destination directly in a fresh tab. Follow the named fallback to an allowed page. Check for dead ends, loops and invented history. Repeat as a guest or restricted role and after switching accounts. Verify access, available exits and isolation of private drafts.
+- Repeat on narrow and wide screens using only the keyboard. Check header and primary navigation independently, including any collapsed menu. Verify stable order, visible focus, the announced current section (or none) and the correct parent even when it differs from the previous page.
 
 1. **Start from defaults.** Check the primary action with missing, partial and valid input. Exercise cancellation and a rejected action. Confirm that opening settings alone causes no unexpected capture, permission prompt, payment or network request.
 2. **Use both keyboard and pointer.** Tab to the first row, hover the last, move away, then press Enter. The keyboard target should remain identifiable. Open help with focus and click, dismiss with Escape and check focus returns. Replace distracting outlines only with an equally visible keyboard cue. Check that shortcuts leave text entry alone.

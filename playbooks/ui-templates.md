@@ -23,7 +23,16 @@ Complete this map before the first mock. Keep it with the brief or plan and reus
 | S2 · Workshop page | Attendee checking a session before travelling | S1 or shared link | Read time, venue and booking details. Cancel a booking | The details need a shareable destination | Open W1 or return to the same date, filter and row in S1 |
 | W1 · Cancel booking dialog | Booked attendee about to release a place | S2 → Cancel booking | Show the session and consequence. Keep or release the place | Another attendee may take the place immediately | Update S2 on success. On dismissal keep the booking and restore focus |
 
-Group equivalent entry points in the map. Before implementation, record any difference in navigation or state restoration, the affected roles and the product reason. For example, guests can reach urgent help immediately without sign-in or a blocking confirmation, even when Profile requires authentication. Never expose protected data or restore private input across accounts.
+Add a navigation matrix to the map. Group equivalent pages by ID and split rows when role, entry path, task or width changes the behavior. Record the reason for each exception. Distinguish the structural parent from the actual return target.
+
+| Context and entry | Header | Primary navigation | Current section | Parent | Return or fallback | Reason for exception |
+| --- | --- | --- | --- | --- | --- | --- |
+| Attendee · S1 → S2 | Shared | Visible | Schedule | S1 | Back to S1 with date, filter, scroll and row focus | — |
+| Attendee · shared link → S2 | Shared | Visible | Schedule | S1 | “View schedule” opens S1 | No prior screen |
+| Attendee · S2 → W1 | Page behind dialog | Inert behind dialog | Schedule | S2 | “Keep booking” restores focus to the trigger in S2 | Resolve booking cancellation first |
+| Guest · direct link to private profile | Public | Public links only | None | Home | “Home” or sign in | Account details require authentication |
+
+Keep urgent help reachable without a blocking sign-in where available. Never expose protected data or restore private input across accounts.
 
 For multi-step forms, give each step an ID even when the route stays the same. Record its question, required and optional fields, earlier answers shown, dependencies to recheck on edit, and where users land after skipping, editing, resuming or finishing early.
 
