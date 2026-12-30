@@ -23,4 +23,6 @@ Studio session owns package, tests, reference example and playbooks on main. Eac
 
 ## Coordination log
 
-- Planned · coordinator recorded scope and baseline. Results and session references follow after validation.
+- V1–V5 verified · Studio session, package root on main, 9fe62e0 → 59587e4. [API and integration](../README.md) and [working example](../examples/reference-app/README.md). 32 tests passed, package dry run contained 16 files. Coordinator repeated Chromium checks at 320 and 1024 px. Review caught two comment attribution errors. Forward now preserves the edited context and a sample that has navigated away cannot open feedback for the starting scene.
+- V6 verified · pilot session, React prototype, 6a2f791a → 378a5278, build c91fe8fda354445b using package revision 59587e4. Consumer review pending merge. Existing home explorations remain in their original scenario. The current editor exposes independent scale and access choices. Verified direct comparison links, retained draft, equal ratings and private defaults. Special fixtures isolate feedback and reject mismatched imports. Consumer checks passed with 26 matching captures and two detected negative controls. Additional suites captured 83 access and 96 editor views.
+- Limits · Chromium only. Device and embedded browser checks remain open. No owner decision recorded. Keep a separate history export before changing revisions. Other consumers with older dependency pins were outside this pilot.
