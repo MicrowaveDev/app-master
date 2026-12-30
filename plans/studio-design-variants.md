@@ -21,6 +21,27 @@ Studio session owns package, tests, reference example and playbooks on main. Eac
 5. **V5 · Adoption.** Document API, reference implementation, agent workflow, matched comparisons, explicit decisions, archive and removal of experimental paths. Run npm test, npm pack --dry-run, real browser checks at mobile and desktop, verify no review code leaks. Return commit, evidence and limitations.
 6. **V6 · Pilot session, only after V5 verification.** Update the journal React mock and its dependency, page map, tests and instructions in the consumer repository. Expose existing home directions, rating scales and whole-entry access alternatives in Studio within compatible scenarios. Preserve historical links, privacy and defaults. Verify role filters, draft retention, independent groups, open/selected comparison, direct links and standalone UI. Run consumer gates and provide runnable preview and PR. No live product changes.
 
+## V7 · Simplify comparison controls
+
+The current comparison repeats option names, mixes checkboxes with focus buttons and offers a redundant side-by-side action when all panels are visible. The first viewport should show what is compared and how to change the selection without scanning three toolbars.
+
+**V7a · Design review, current scope.** One new session owns three runnable, isolated studies in the examples directory. Compare A (one compact toolbar with a dropdown), B (a collapsible side panel) and C (selection from the panel headers or canvas). Keep the existing Studio as a baseline. Use the same synthetic screen, seven alternatives, starting selection, dates, statuses, copy and sizes throughout. No public API or default Studio changes. The coordinator verifies results and records the owner's choice separately. No winner yet.
+
+### Page and window map
+
+- Comparison canvas — identify the screen, inspect matched interactive previews, focus one and return to the same selection. Use an automatic layout and remove the redundant «Рядом» control. On narrow screens retain readable previews with an explicit switcher.
+- Alternative picker — change the set without crowding the canvas. Allow one or several items, distinguish preview selection from owner decisions, prevent an empty result, support search, dated status rows, collapsed archive and cancel. Use illustrative timestamps only.
+- View settings — adjust device width, state and linked scrolling. Keep reset and link sharing discoverable with clear names and feedback. Preserve the active comparison on return.
+- Panel actions — reach feedback and inspect a version from its own panel. Keep full-screen access visible. Do not issue real decisions or expose review controls inside the product.
+
+Verify direct URLs, controls, keyboard dismissal and focus return, overflow, one and several selections, open and closed states at 320, 390 and desktop widths. Provide runnable links and matched screenshots. **V7b · Pending explicit choice.** Only after review, implement the chosen composition in the shared shell and run V1–V6 regression checks, including old links, independent frames, feedback scope and no-variant mode.
+
+## V8 · Version history per alternative
+
+**Planned only.** Keep a stable alternative ID across revisions. Define immutable version IDs, timestamp with timezone, lifecycle status and a reference to a reproducible snapshot supplied by the host. Distinguish the version timestamp from build time and decision time. Render missing dates honestly. Keep lifecycle, comparison selection and approval separate. Agree on retention and snapshot availability before implementation.
+
+The history view should sort newest first, show date and time in the viewer's locale, expose archived versions on request and compare two revisions of the same alternative. Preserve version-specific links, feedback and exports. Never transfer approval to a newer version. Support legacy configurations, missing snapshots and stale imports. Test time zones, identical timestamps, removed revisions, archive recovery and cross-version isolation. V7a simulates this metadata without introducing storage or historical claims.
+
 ## Coordination log
 
 - V1–V5 verified · Studio session, package root on main, 9fe62e0 → 59587e4. [API and integration](../README.md) and [working example](../examples/reference-app/README.md). 32 tests passed, package dry run contained 16 files. Coordinator repeated Chromium checks at 320 and 1024 px. Review caught two comment attribution errors. Forward now preserves the edited context and a sample that has navigated away cannot open feedback for the starting scene.
