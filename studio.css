@@ -308,12 +308,16 @@
 .am-studio .am-tools > .am-select { min-width:0; }
 .am-studio .am-tools > button { color:#b6dfce; }
 @media(max-width:560px) {
-  .am-studio .am-tools { grid-template-columns:minmax(0, 1fr) minmax(0, 1.45fr) auto; gap:4px; }
+  .am-studio .am-tools { grid-template-columns:minmax(116px, 1fr) minmax(0, 1.4fr) auto; gap:4px; }
   .am-studio .am-tools > button { padding:0 4px; font-size:13px; }
   .am-studio .am-tools .am-select button { font-size:13px; padding:0 5px; gap:2px; }
-  .am-studio .am-tools .am-select button > span > span { display:block; white-space:nowrap; text-overflow:ellipsis; }
+  .am-studio .am-tools .am-select button > span > span { text-wrap:balance; }
   .am-studio .am-tools .am-select button small { display:none; }
   .am-studio .am-tools .am-select button > span { min-width:0; }
+}
+@media(max-width:359px) {
+  .am-studio .am-tools { grid-template-columns:112px minmax(0, 1fr) auto; }
+  .am-studio .am-tools .am-select button, .am-studio .am-tools > button { font-size:12px; }
 }
 .am-sheet .am-field { display:flex; align-items:center; gap:8px; justify-content:space-between; }
 .am-sheet .am-field .am-select { width:64%; }

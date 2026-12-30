@@ -382,7 +382,7 @@ function Picker({ menu, group, states, spec, left, close, apply }) {
   const [archive, showArchive] = useState(() => draft.options.some(id => resolve(group,id).status === 'archived'))
   const { settings, base } = menu
   const rows = orderedChoices(group)
-  const title = settings ? 'Настройки вида' : base ? 'Версии · ' + group.options.find(o => o.id === base).label : 'Для просмотра'
+  const title = settings ? 'Настройки вида' : base ? 'Версии · ' + group.options.find(o => o.id === base).label : 'Сравнить · ' + group.label
   const filtered = rows.filter(o => (!base || o.base === base) && o.label.toLowerCase().includes(query.trim().toLowerCase()))
   const visible = filtered.filter(o => o.status !== 'archived')
   const archived = filtered.filter(o => o.status === 'archived')
