@@ -50,6 +50,12 @@ When a function moves or disappears, revisit its parent menu, page and entry poi
 6. Exercise optional effects separately. For example, save an event with “Notify guests” off by default, then repeat with it selected. Check both outcomes in the simulated recipient's view.
 7. Capture the product viewport alone. Include a separate shell screenshot when reviewing Studio itself. Record the scenario and any [boundary violation](from-brief.md#keep-review-controls-outside-the-product-ui) before handoff.
 
+### Walk through a multi-step form
+
+- Follow the [map](ui-templates.md#page-and-window-map) from entry to result at the narrowest supported width with the software keyboard open during input. Repeat by keyboard alone. Check that focus, the current question and the next action stay reachable.
+- Skip each optional field independently. Where zero is valid, compare the saved result for zero with a skipped answer. Edit an earlier answer that changes a later question. Check that stale answers cannot reach the result and that the interrupted step retains valid input.
+- Pause mid-step and reopen. Check the restored position and contents against the draft policy. Try early completion separately. Force a submission error, retry and verify one result with the expected answers.
+
 ### Test interruptions and draft loss
 
 - For each modal, compare the actual consequence of proceeding without it with the reason in the map. Flag interruptions that protect no decision.

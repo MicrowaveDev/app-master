@@ -16,6 +16,10 @@ Before designing any mock, write or update the [page and window map](ui-template
 
 Try the shortest path first. Can a direct action, an inline section or a state of the current page do the job? Keep a separate page when the task needs its own context or a destination people return to. Use a dialog for a decision that must interrupt work and a menu when people need to choose among actions. Give loading, empty and error states their own mock scenarios where useful without automatically adding destinations.
 
+**Multi-step forms.** Give each step one decision or topic. Group fields people answer together and let them skip each optional field independently. Keep an explicit zero distinct from a skipped answer. Show only the earlier answers needed for the current decision. When one changes, recheck dependent answers, preserve unrelated work and return to the interrupted step once conflicts are resolved. After a pause, resume there with the permitted draft.
+
+Keep one primary action in a consistent position. Omit routine hints repeated across steps. If people can finish early, give that option less visual weight and say what will be saved or submitted. [Test the whole form](ui-checks.md#walk-through-a-multi-step-form).
+
 **Justify every modal interruption.** Record the trigger, the decision that cannot wait and why an inline action or undo would be insufficient. Let people go back without confirmation whenever return is safe and reversible.
 
 For a private draft, specify who can access it, where it lives, how long it survives and which events erase it. Tell users what they can recover and until when. Warn once, immediately before the action that would actually lose work. Name what will be lost. Give “Keep editing” clear priority and make “Delete draft” a distinct, deliberate choice. [Test dismissal and recovery](ui-checks.md#test-interruptions-and-draft-loss) against those promises.
@@ -52,7 +56,7 @@ Compare observations per task and viewport. Reproduce blockers, fix within scope
 
 ## 4. Establish the system and expand
 
-After selection, document the chosen layout rules, responsive changes, type scale, spacing, color and contrast, iconography, content conventions and component states. Reuse existing tokens and components where possible. Show a dense and a sparse example, keyboard focus, disabled controls and recovery. Apply the system to remaining in-scope screens in flow order. Recheck the whole journey, including deep links and return visits. Bring material departures back to the owner.
+After selection, document the chosen layout rules, responsive changes, type scale, spacing, color and contrast, iconography, content conventions and component states. Reuse existing tokens. Choose an existing component when its meaning and interaction fit the task and its touch targets remain large enough and well spaced at the intended size. Show a dense and a sparse example, keyboard focus, disabled controls and recovery. Apply the system to remaining in-scope screens in flow order. Recheck the whole journey, including deep links and return visits. Bring material departures back to the owner.
 
 ## 5. Verify the result
 
