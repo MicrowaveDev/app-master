@@ -459,3 +459,42 @@
 }
 .am-recovery label { display:grid; gap:4px; }
 .am-recovery select { font:inherit; border-radius:8px; padding:8px; }
+
+/* The menu spans the arrow controls so long labels can wrap at phone widths. */
+.am-studio .am-switch {
+  width:min(392px,100%); margin-inline:auto; padding-inline:8px;
+  position:relative; flex:none; gap:4px;
+}
+.am-active { flex:1; }
+.am-studio .am-active button {
+  width:100%; min-height:40px; padding:0 10px 0 8px; gap:9px;
+  border:1px solid #3c3e45; background:#26272d; border-radius:11px; color:#f2f3f5;
+}
+.am-studio .am-active button:hover { background:#303138; }
+.am-active button span {
+  flex:1; text-align:left; overflow:hidden; overflow-wrap:anywhere; line-height:1.18;
+  display:-webkit-box; -webkit-line-clamp:2; -webkit-box-orient:vertical;
+}
+.am-active b { white-space:nowrap; font:600 12px/1.3 system-ui,sans-serif; font-variant-numeric:tabular-nums; }
+.am-active button svg { width:16px; color:#c1c5cf; }
+.am-studio .am-active button[aria-expanded=true],
+.am-studio .am-active button:focus-visible { border-color:var(--mint); outline:0; }
+.am-active button[aria-expanded=true] svg { transform:rotate(180deg); color:var(--mint); }
+.am-active [role=listbox] {
+  position:absolute; z-index:3; top:calc(100% + 6px); left:8px; right:8px;
+  padding:5px; border:1px solid #474950; border-radius:13px;
+  background:#24252a; box-shadow:0 12px 32px #0007;
+  max-height:min(340px,calc(100dvh - 138px)); overflow:auto;
+  overscroll-behavior:contain; scrollbar-width:thin; scrollbar-color:#565962 transparent;
+}
+.am-active [role=option] {
+  display:flex; align-items:center; justify-content:space-between; gap:12px;
+  border-radius:8px; min-height:42px; padding:10px 12px;
+  overflow-wrap:anywhere; cursor:pointer; color:#e3e5ec;
+}
+.am-active [role=option]:hover { background:#35363d; }
+.am-active [aria-selected=true] { color:var(--mint); background:#91e4c614; }
+.am-active [aria-selected=true]:hover { background:#91e4c620; }
+.am-active button:focus-visible + [role=listbox] [data-cursor=true] {
+  outline:2px solid var(--mint); outline-offset:-2px;
+}

@@ -10,7 +10,7 @@ const browser = await chromium.launch()
 const errors = []
 try {
   for(const width of [320,390,1366]) {
-    const page = await browser.newPage({baseURL, locale:'ru-RU', timezoneId:'Europe/Berlin',
+    const page = await browser.newPage({baseURL,hasTouch:width<800, locale:'ru-RU', timezoneId:'Europe/Berlin',
       viewport:{width,height:width===320?568:width===390?844:840}})
     page.setDefaultTimeout(4000)
     page.on('pageerror', e => errors.push(e.message))
@@ -28,6 +28,61 @@ try {
     }
     const fit = async () => assert(await page.evaluate(()=>[document.documentElement,...document.querySelectorAll(
       '.am-comparison,.am-toolbar,.am-picker,.am-sheet,.am-caption,.am-tools')].every(el=>el.scrollWidth<=el.clientWidth+1)))
+    // Exercise long consumer labels without changing the shipped reader copy.
+    const long = width === 320 ? 'Иконки с подсказками' : 'Иконки с подсказками и пояснениями к каждому действию'
+    const bundle = '**/assets/index-*.js'
+    const labels = async route => {
+      const response = await route.fetch()
+      await route.fulfill({response,body:(await response.text()).replaceAll('По центру',long)})
+    }
+    await page.route(bundle,labels)
+    await page.goto('/?design&am.compare=book,cover,compact,center#edit')
+    const wide = width > 800
+    const input = page.getByTestId('sample-cover').contentFrame().frameLocator('iframe').locator('#page')
+    await input.fill('121')
+    if (wide) await click('На весь экран · Обложка')
+    const active = page.getByRole('combobox',{name:'Активный вариант'})
+    const list = page.getByRole('listbox')
+    const selected = list.getByRole('option',{selected:true})
+    await active.click()
+    assert.equal(await selected.innerText(),'Обложка')
+    if (wide) await page.getByTestId('active-center').click()
+    else await page.getByTestId('active-center').tap()
+    assert(await active.evaluate(el=>el===document.activeElement))
+    assert.match(await active.innerText(),/3 из 3/)
+    await capture('trigger')
+    await active.click()
+    assert.equal(await selected.innerText(),long)
+    assert.equal(await selected.locator('svg').count(),1)
+    assert(await selected.evaluate(el=>el.scrollHeight<=el.clientHeight && el.scrollWidth<=el.clientWidth))
+    assert(await list.evaluate(el=>el.getBoundingClientRect().left>=0 && el.getBoundingClientRect().right<=innerWidth))
+    await capture('switch')
+    await page.keyboard.press('Home')
+    assert.equal(await active.getAttribute('aria-activedescendant'),await page.getByTestId('active-cover').getAttribute('id'))
+    await page.keyboard.press('Escape')
+    assert.equal(await active.getAttribute('aria-expanded'),'false')
+    assert.match(await active.innerText(),/3 из 3/)
+    assert.equal(await page.locator('.am-comparison').getAttribute('data-full'),String(wide))
+    await page.keyboard.press('Space')
+    await page.keyboard.press('ArrowUp')
+    await page.keyboard.press('Enter')
+    assert.match(await active.innerText(),/2 из 3/)
+    await active.click()
+    await page.mouse.click(3,3)
+    assert.equal(await list.count(),0)
+    await click('Предыдущий вариант')
+    assert.equal(await input.inputValue(),'121')
+    await active.click()
+    await input.click()
+    await list.waitFor({state:'detached'})
+    await active.focus()
+    await page.keyboard.press('End')
+    await page.keyboard.press('Tab')
+    assert(await button('Следующий вариант').evaluate(el=>el===document.activeElement))
+    assert.equal(await list.count(),0)
+    assert.match(await active.innerText(),/1 из 3/)
+    if (wide) await click('← К сравнению')
+    await page.unroute(bundle,labels)
     const start = '/?versions&filters&am.compare=book,cover@v4,cover@v3&am.state=selected#edit'
     await page.goto(start)
     assert.equal(await field('v4').inputValue(),'140')
@@ -41,11 +96,13 @@ try {
     await fit()
     await capture('pair')
     if (width < 800) {
-      await page.getByLabel('Активный вариант').selectOption('cover@v3')
+      const active = page.getByRole('combobox',{name:'Активный вариант'})
+      await active.click()
+      await page.getByTestId('active-cover@v3').click()
       const zoom = button('На весь экран · Обложка · v3')
       await zoom.click()
       await click('← К сравнению')
-      assert.equal(await page.getByLabel('Активный вариант').inputValue(),'cover@v3')
+      assert.match(await active.innerText(),/Обложка · v3/)
       await page.waitForFunction(()=>document.activeElement?.title==='На весь экран · Обложка · v3')
       await zoom.click()
       await click('Предыдущий вариант')

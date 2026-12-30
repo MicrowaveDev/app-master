@@ -1,4 +1,4 @@
-import React, { useEffect, useLayoutEffect, useRef, useState } from 'react'
+import React, { useEffect, useId, useLayoutEffect, useRef, useState } from 'react'
 import { applicable, applyDesign, live, phases, sizes, pin, resolve, versions, versionDate } from './design.js'
 
 function initialPair(group, current) {
@@ -210,9 +210,7 @@ export function Comparison({ title, config, screen, values, spec, update, close,
       }} />}
     {shown && options.length > 1 && <div className="am-switch">
       <Tool name="back" label="Предыдущий вариант" onClick={() => move(-1)} />
-      <select aria-label="Активный вариант" value={shown} onChange={e => choose(e.target.value)}>
-        {options.map((o,i) => <option key={o.id} value={o.id}>{i+1} из {options.length} · {o.label}</option>)}
-      </select>
+      <ActiveVariant {...{ options, shown, choose }} />
       <Tool name="next" label="Следующий вариант" onClick={() => move(1)} />
     </div>}
     {notice && <div role="status">{notice}</div>}
@@ -239,7 +237,85 @@ export function Comparison({ title, config, screen, values, spec, update, close,
   }
 }
 
+// The cursor is tentative. Only a committed choice changes the visible frame.
+function ActiveVariant({ options, shown, choose }) {
+  const id = useId()
+  const root = useRef()
+  const trigger = useRef()
+  const selected = options.findIndex(o => o.id === shown)
+  const [cursor, setCursor] = useState(null)
+  const open = cursor !== null
+  const dismiss = () => setCursor(null)
+  function commit(index) {
+    choose(options[index].id)
+    dismiss()
+    trigger.current.focus({ preventScroll: true })
+  }
+  useLayoutEffect(() => {
+    if (open) document.getElementById(id + '-' + cursor)?.scrollIntoView({ block: 'nearest' })
+  }, [cursor, id, open])
+  useEffect(() => {
+    if (!open) return
+    const outside = event => {
+      if (!root.current?.contains(event.target)) dismiss()
+    }
+    document.addEventListener('pointerdown', outside, true)
+    // Pointer events inside a preview do not bubble out of its iframe.
+    window.addEventListener('blur', dismiss)
+    return () => {
+      document.removeEventListener('pointerdown', outside, true)
+      window.removeEventListener('blur', dismiss)
+    }
+  }, [open])
+  function keydown(event) {
+    const last = options.length - 1
+    switch (event.key) {
+      case 'ArrowDown': setCursor(open ? Math.min(last, cursor + 1) : selected); break
+      case 'ArrowUp': setCursor(open ? Math.max(0, cursor - 1) : selected); break
+      case 'Home': setCursor(0); break
+      case 'End': setCursor(last); break
+      case 'Enter':
+      case ' ':
+        if (open) commit(cursor)
+        else setCursor(selected)
+        break
+      case 'Escape':
+        if (!open) return
+        dismiss()
+        break
+      default: return
+    }
+    event.preventDefault()
+    event.stopPropagation()
+  }
+  const label = options[selected].label
+  return <div ref={root} className="am-active">
+    <button ref={trigger} type="button" role="combobox" data-testid="active-variant"
+      aria-label="Активный вариант" aria-describedby={id + '-value'} aria-expanded={open}
+      aria-controls={open ? id : undefined} aria-haspopup="listbox"
+      aria-activedescendant={open ? id + '-' + cursor : undefined}
+      onBlur={dismiss} onKeyDown={keydown} onClick={() => {
+        trigger.current.focus({ preventScroll: true })
+        setCursor(open ? null : selected)
+      }}>
+      <b>{selected + 1} из {options.length}</b>
+      <span id={id + '-value'} title={label}>{label}</span>
+      <Glyph name="down" />
+    </button>
+    {open && <div role="listbox" id={id} aria-label="Варианты для просмотра"
+      onMouseDown={event => event.preventDefault()}>
+      {options.map((option, index) => <div key={option.id} id={id + '-' + index}
+        role="option" aria-selected={index === selected} data-cursor={cursor === index}
+        data-testid={'active-' + option.id} onClick={() => commit(index)}>
+        <span>{option.label}</span>
+        {index === selected && <Glyph name="check" />}
+      </div>)}
+    </div>}
+  </div>
+}
+
 const paths = {
+  check:'M5 12l4 4L19 6',
   layers:'M2 7l10-5 10 5-10 5zM2 12l10 5 10-5M2 17l10 5 10-5',
   down:'M6 9l6 6 6-6', back:'M15 5l-7 7 7 7', next:'M9 5l7 7-7 7',
   settings:'M3 7h3m5 0h10M3 17h10m5 0h3M6 5h5v4H6zM13 15h5v4h-5z',
