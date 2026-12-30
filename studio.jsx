@@ -1,4 +1,9 @@
 import React, { useEffect, useLayoutEffect, useRef, useState } from 'react'
+import { Comparison, DesignBar } from './design.jsx'
+import {
+  applyDesign, choiceKey, chosen, designFile, invalidateDesign, link, phases,
+  readDecisions, readDesign, readLink, recordChoice, scope, selection, validateDesign,
+} from './design.js'
 import { screenIndex, screenFilters, stepScreen } from './review.js'
 import {
   maxBytes,
@@ -6,7 +11,6 @@ import {
   readFeedback,
   validateRevision,
   approval,
-  readMarks,
   status,
   invalidate,
 } from './studio-state.js'
@@ -77,14 +81,15 @@ export function ReviewStudio(props) {
   validateRevision(revision)
   if (!project || !title || !storageKey || (!src && !srcDoc) || (src && srcDoc))
     throw new TypeError('Expected project, title, storageKey and one preview source')
-  return <Shell key={JSON.stringify([project, revision, storageKey, src])} {...props} />
+  return <Shell key={JSON.stringify([project, revision, storageKey, src, props.designVariants])} {...props} />
 }
 
 function Shell({
   project,
   revision,
   title,
-  storageKey,
+  storageKey: baseKey,
+  designVariants: config,
   srcDoc,
   src,
   fileName = 'feedback.json',
@@ -93,6 +98,13 @@ function Shell({
   feedbackLabel = title,
   filters,
 }) {
+  const storageKey = config ? 'review-studio.design.' + JSON.stringify([project, baseKey, revision]) : baseKey
+  const [values, setValues] = useState({})
+  const [comparison, setComparison] = useState()
+  const [warning, warn] = useState('')
+  const opener = useRef()
+  const reviewNext = useRef()
+  const keyFor = screen => scope(config, screen, values)
   const frame = useRef(),
     dialog = useRef(),
     input = useRef()
@@ -110,12 +122,23 @@ function Shell({
     [target, setTarget] = useState('')
   const [storageBlocked, block] = useState(false),
     [saved, setSaved] = useState(true)
-  const [data, setData] = useState(() => Object.create(null))
-  const [marks, setMarks] = useState({}),
+  const [records, setData] = useState(() => Object.create(null))
+  const [decisions, setMarks] = useState({}),
     [marksBlocked, blockMarks] = useState(false)
   const marksKey = 'review-studio.approvals.' + JSON.stringify([project, storageKey])
   const [filter, setFilter] = useState('')
   const { titles, ids: keys } = screenIndex(groups)
+  function projectScreens(all) {
+    if (!config) return all
+    const result = Object.create(null)
+    for (const screen of keys) {
+      const key = keyFor(screen)
+      if (Object.hasOwn(all, key)) result[screen] = all[key]
+    }
+    return result
+  }
+  const data = projectScreens(records)
+  const marks = projectScreens(decisions)
   const options = screenFilters(keys, filters)
   const active = options.find(item => item.label === filter && item.ids.includes(id))
   const variant = active?.variants?.find(item => item.ids.includes(id))
@@ -146,11 +169,89 @@ function Shell({
     clearTimeout(timer.current)
     timer.current = setTimeout(() => say(''), 3500)
   }
+  function writeURL(next, spec, push = false) {
+    const url = link(location.href, config, next, spec)
+    if (push) history.pushState({ comparison: true }, '', url)
+    else history.replaceState(history.state, '', url)
+  }
+  function change(next) {
+    if (!applyDesign(win(), config, id, next)) {
+      warn('Макет отклонил изменение. Текущий вариант сохранён.')
+      return
+    }
+    setValues(next)
+    warn('')
+    writeURL(next)
+  }
+  function compare(spec) {
+    opener.current = document.activeElement
+    setComparison(spec)
+    writeURL(values, spec, true)
+  }
+  function reviewOption(option) {
+    const next = { ...values, [comparison.group]: option }
+    if (!applyDesign(win(), config, id, next)) return false
+    if (history.state?.comparison) {
+      reviewNext.current = next
+      history.back()
+    } else {
+      setValues(next)
+      setComparison(undefined)
+      writeURL(next)
+      open('notes')
+    }
+    return true
+  }
+  function leave() {
+    if (history.state?.comparison) history.back()
+    else {
+      setComparison(undefined)
+      writeURL(values)
+    }
+  }
+  useEffect(() => {
+    if (!config) return
+    if (!comparison) {
+      opener.current?.focus()
+      opener.current = undefined
+    }
+    const restore = () => {
+      // A forward entry can reference another design while a picker or modal
+      // still owns a draft. Keep its original screen, values and target together.
+      if (id && (panel || edit || picking || target)) {
+        const url = new URL(location.href)
+        url.hash = id
+        history.replaceState(null, '', link(url, config, values))
+        return
+      }
+      if (location.hash.slice(1) !== id) return
+      if (reviewNext.current) {
+        setValues(reviewNext.current)
+        writeURL(reviewNext.current)
+        reviewNext.current = undefined
+        setComparison(undefined)
+        open('notes')
+        return
+      }
+      const next = readLink(location.href, config, id)
+      if (applyDesign(win(), config, id, next.values)) {
+        setValues(next.values)
+        setComparison(next.comparison)
+      } else writeURL(values, comparison)
+    }
+    const escape = e => { if (comparison && e.key === 'Escape') leave() }
+    window.addEventListener('popstate', restore)
+    window.addEventListener('keydown', escape)
+    return () => {
+      window.removeEventListener('popstate', restore)
+      window.removeEventListener('keydown', escape)
+    }
+  }, [config, comparison, id, values, panel, edit, picking, target])
   function commit(value) {
-    const next = { ...data }
-    if (value.note || Object.keys(value.changes || {}).length || value.comments?.length) next[id] = value
-    else delete next[id]
-    return persist(next, id)
+    const next = { ...records }
+    if (value.note || Object.keys(value.changes || {}).length || value.comments?.length) next[keyFor(id)] = value
+    else delete next[keyFor(id)]
+    return persist(next, keyFor(id))
   }
   // Storage events arrive asynchronously. Recheck the raw value synchronously before writing,
   // including after a blocking owner confirmation or an asynchronous file read.
@@ -174,7 +275,7 @@ function Shell({
       if (event.key === storageKey || event.key === null) currentStorage()
       if (event.key === marksKey || event.key === null) {
         try {
-          setMarks(readMarks(localStorage.getItem(marksKey)))
+          setMarks(readDecisions(localStorage.getItem(marksKey), config, registry.current))
         } catch {
           blockMarks(true)
         }
@@ -186,7 +287,7 @@ function Shell({
   function updateMarks(transform) {
     if (marksBlocked || !currentStorage()) return false
     try {
-      const previous = readMarks(localStorage.getItem(marksKey))
+      const previous = readDecisions(localStorage.getItem(marksKey), config, registry.current)
       const next = transform(previous)
       if (Object.keys(next).length) localStorage.setItem(marksKey, JSON.stringify(next))
       setMarks(next)
@@ -198,10 +299,12 @@ function Shell({
   }
   function persist(next, screenId) {
     try {
-      const { local, file } = serialize(project, next)
-      const checked = readFeedback(file, { project, ids: keys })
-      updateMarks((previous) => invalidate(previous, screenId))
-      if (currentStorage()) {
+      const local = config ? designFile(project, revision, next) : serialize(project, next).local
+      const checked = config ? readDesign(local, project, revision, config, keys)
+        : readFeedback(local, { project, ids: keys }, true)
+      const cleared = updateMarks(previous => config ? invalidateDesign(previous, screenId) : invalidate(previous, screenId))
+      if (config && !cleared) setSaved(false)
+      else if (currentStorage()) {
         try {
           localStorage.setItem(storageKey, local)
           baseline.current = local
@@ -236,34 +339,36 @@ function Shell({
   }
   // register and scene may both run before React flushes the first update.
   const registry = useRef([]),
-    latest = useRef(data)
+    latest = useRef(records)
   useLayoutEffect(() => {
-    latest.current = data
-  }, [data])
+    latest.current = records
+  }, [records])
   useLayoutEffect(() => {
     const previous = {}
     const bridge = {
       register(entries) {
         const { ids } = screenIndex(entries)
         if (!ids.length) return
-        if (!registry.current.length) {
+        if (config) validateDesign(config, ids)
+        const first = !registry.current.length
+        registry.current = ids
+        if (first) {
           try {
             const raw = localStorage.getItem(storageKey)
             baseline.current = raw
             if (raw !== null) {
-              latest.current = readFeedback(raw, { project, ids }, true)
+              latest.current = config ? readDesign(raw, project, revision, config, ids) : readFeedback(raw, { project, ids }, true)
               setData(latest.current)
             }
           } catch {
             block(true)
           }
           try {
-            setMarks(readMarks(localStorage.getItem(marksKey)))
+            setMarks(readDecisions(localStorage.getItem(marksKey), config, registry.current))
           } catch {
             blockMarks(true)
           }
         }
-        registry.current = ids
         groupsSet(entries)
         return location.hash.slice(1)
       },
@@ -277,8 +382,29 @@ function Shell({
         setPicking(false)
         setTarget('')
         setPanel('')
-        win()?.setCopy?.(latest.current[k]?.changes || {}, false)
-        if (location.hash !== '#' + k) history.replaceState(null, '', '#' + k)
+        const same = location.hash === '#' + k
+        if (!same) history.replaceState(null, '', '#' + k)
+        let next = values
+        if (config) {
+          const restored = readLink(location.href, config, k)
+          next = restored.values
+          let spec = same ? restored.comparison : undefined
+          if (!applyDesign(win(), config, k, next)) {
+            next = Object.fromEntries(config.groups.map(g => [g.id, g.baseline]))
+            spec = undefined
+            warn('Вариант недоступен. Используется исходный макет.')
+            if (!applyDesign(win(), config, k, next)) {
+              setId('')
+              setComparison(undefined)
+              warn('Макет не поддерживает варианты. Проверьте applyDesign и перезагрузите страницу.')
+              return
+            }
+          } else warn('')
+          setValues(next)
+          setComparison(spec)
+          writeURL(next, spec)
+        }
+        win()?.setCopy?.(latest.current[scope(config, k, next)]?.changes || {}, false)
       },
       pick(k) {
         setWord(k)
@@ -317,7 +443,7 @@ function Shell({
   }, [groups, id])
   useEffect(() => {
     win()?.setCopy?.(changes, edit)
-  }, [data, id, edit])
+  }, [records, values, id, edit])
   useEffect(() => {
     let d = dialog.current
     if (panel) {
@@ -386,6 +512,14 @@ function Shell({
       open('notes')
     }
   }
+  const selected = config && chosen(decisions[choiceKey(id)], keyFor(id), revision, current)
+  function decide() {
+    const verb = selected ? 'отзываю выбор' : 'выбираю вариант'
+    if (currentStorage() && confirm(
+      'Я владелец и ' + verb + ' для ' + project + ' · ' + revision + ' · ' + keyFor(id) +
+      '. Это локальное решение о дизайне. Утверждение экрана не изменится.'
+    )) updateMarks(previous => recordChoice(previous, keyFor(id), revision, current, selected))
+  }
   function approve() {
     if (!currentStorage()) return
     if (
@@ -397,11 +531,11 @@ function Shell({
           '), версия ' +
           revision +
           ' для ' +
-          project +
+          project + (config ? ' · ' + keyFor(id) : '') +
           '. Отметка сохранится только в этом браузере.',
       )
     )
-      updateMarks((previous) => ({ ...previous, [id]: approval(revision, current) }))
+      updateMarks((previous) => ({ ...previous, [keyFor(id)]: approval(revision, current) }))
   }
   function replace(k, v) {
     const copy = { ...changes, [k]: v }
@@ -414,10 +548,14 @@ function Shell({
   }
   const step = (dir) => jump(stepScreen(visible, id, dir))
   function download() {
-    const blob = new Blob([serialize(project, data).file], { type: 'application/json' })
+    const file = config ? designFile(project, revision, records) : serialize(project, data).file
+    saveFile(file, fileName)
+  }
+  function saveFile(file, name) {
+    const blob = new Blob([file], { type: 'application/json' })
     const a = document.createElement('a')
     a.href = URL.createObjectURL(blob)
-    a.download = fileName
+    a.download = name
     a.click()
     setTimeout(() => URL.revokeObjectURL(a.href), 2000)
   }
@@ -426,9 +564,10 @@ function Shell({
       const file = e.target.files[0]
       if (!file) return
       if (file.size > maxBytes) throw Error()
-      const next = readFeedback(await file.text(), { project, ids: keys })
+      const raw = await file.text()
+      const next = config ? readDesign(raw, project, revision, config, keys) : readFeedback(raw, { project, ids: keys })
       if (
-        (Object.keys(data).length || Object.keys(marks).length) &&
+        (Object.keys(records).length || Object.keys(decisions).length) &&
         !confirm('Заменить текущие правки загруженными и сбросить статусы всех экранов?')
       )
         return
@@ -445,7 +584,7 @@ function Shell({
   }
   return (
     <div className="am-studio">
-      <header inert={i < 0}>
+      <header inert={i < 0 || !!comparison}>
         {picking || target ? (
           <>
             <b>{picking ? 'Выберите элемент в макете' : 'Элемент выделен'}</b>
@@ -537,7 +676,13 @@ function Shell({
           </>
         )}
       </header>
-      <iframe title={title} ref={frame} style={{ width }} />
+      {warning && <div role="alert">{warning}</div>}
+      {config && id && !edit && !target && !picking && <div inert={!!comparison}>
+        <DesignBar {...{ config, values, change, compare }} screen={id} />
+      </div>}
+      {comparison && <Comparison {...{ config, values, src, srcDoc }} screen={id} spec={comparison} review={reviewOption}
+        update={spec => { setComparison(spec); writeURL(values, spec) }} close={leave} />}
+      <iframe inert={!!comparison} title={title} ref={frame} style={{ width }} />
       <dialog
         aria-labelledby="am-studio-heading"
         ref={dialog}
@@ -684,6 +829,18 @@ function Shell({
           {panel === 'notes' && (
             <>
               <h3>{titles[id]}</h3>
+              {config && <DesignHistory {...{ config, decisions, records, revision }} current={keyFor(id)}
+                download={() => saveFile(JSON.stringify({ project, revision, groups: config.groups,
+                  decisions, feedback: records }, null, 2), 'design-history.json')} />}
+              {config && Object.keys(selection(config, id, values)).length > 0 && (
+                <div className="decision">
+                  <p>{decisionsVisible() && selected ? 'Вариант выбран владельцем' : 'Выбор дизайна'}</p>
+                  <small>Локально для этой комбинации и версии. Утверждение экрана — отдельный шаг.</small>
+                  <button disabled={!decisionsVisible()} onClick={decide}>
+                    {selected ? 'Отозвать выбор' : 'Выбрать вариант'}
+                  </button>
+                </div>
+              )}
               {!allowApproval ? (
                 <p>Для утверждения откройте готовую сборку</p>
               ) : (
@@ -704,7 +861,7 @@ function Shell({
                       <small>Локальная отметка в этом браузере. Личность владельца не проверяется.</small>
                       <div className="actions">
                         {status(marks[id], revision, current) === 'Утверждено' ? (
-                          <button onClick={() => updateMarks((previous) => invalidate(previous, id))}>
+                          <button onClick={() => updateMarks((previous) => invalidate(previous, keyFor(id)))}>
                             Отозвать утверждение
                           </button>
                         ) : (
@@ -716,7 +873,7 @@ function Shell({
                                   onClick={() =>
                                     updateMarks((previous) => ({
                                       ...previous,
-                                      [id]: { ...approval(revision, current), fixed: true },
+                                      [keyFor(id)]: { ...approval(revision, current), fixed: true },
                                     }))
                                   }
                                 >
@@ -812,7 +969,7 @@ function Shell({
                   <Upload size={16} /> Загрузить
                 </button>
                 <input type="file" accept=".json" hidden ref={input} onChange={upload} />
-                <button className="save" disabled={!conflict && !Object.keys(data).length} onClick={download}>
+                <button className="save" disabled={!conflict && !Object.keys(records).length} onClick={download}>
                   <Download size={16} />
                   Скачать JSON
                 </button>
@@ -823,4 +980,37 @@ function Shell({
       </dialog>
     </div>
   )
+}
+
+function DesignHistory({ config, decisions, records, revision, current, download }) {
+  const keys = new Set([...Object.keys(records), ...Object.keys(decisions).filter(k => !k.startsWith('choice:'))])
+  const choices = Object.entries(decisions).filter(([k]) => k.startsWith('choice:')).map(([, mark]) => mark)
+  function label(key) {
+    const [screen, pairs] = JSON.parse(key)
+    return [screen, ...pairs.map(([group, option]) => {
+      const g = config.groups.find(g => g.id === group)
+      return g.label + ' — ' + g.options.find(o => o.id === option).label
+    })].join(' · ')
+  }
+  return <>
+    <p>{label(current)}</p>
+    <details>
+      <summary>История вариантов · {revision}</summary>
+      {config.groups.map(g => <section key={g.id}>
+        <h3>{g.label}</h3>
+        {g.options.map(o => <small key={o.id}>{o.label} · {phases.get(o.status)}</small>)}
+      </section>)}
+      {choices.map(mark => <section key={mark.key}>
+        <h3>{chosen(mark, mark.key, revision, records[mark.key]) ? 'Выбран' : 'Выбор не действует'}</h3>
+        {mark.events.map((event, index) => <small key={index}>
+          {event.at} · {event.revoke ? 'Отозван' : 'Выбран'} · {label(event.key)}
+        </small>)}
+      </section>)}
+      {[...keys].map(key => <p key={key}>{label(key)} · {status(decisions[key], revision, records[key])}
+        <small>{records[key]?.note}</small>
+        {records[key]?.comments?.map(c => <small key={c.id}>{c.target} · {c.text}</small>)}
+      </p>)}
+      <button onClick={download}>Скачать историю и статусы</button>
+    </details>
+  </>
 }

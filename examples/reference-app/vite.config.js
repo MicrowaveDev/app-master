@@ -1,3 +1,4 @@
+import { dirname, join } from 'node:path'
 import { defineConfig } from 'vite'
 import { createRequire } from 'node:module'
 import { createHash } from 'node:crypto'
@@ -12,6 +13,10 @@ for (const name of ['action', 'react', 'mock', 'review', 'studio', 'studio.css']
   hash.update(name).update(readFileSync(require.resolve('@microwavedev/app-master/' + name)))
 }
 
+for (const name of ['studio-state.js', 'design.js', 'design.jsx']) {
+  hash.update(name).update(readFileSync(join(dirname(require.resolve('@microwavedev/app-master/studio')), name)))
+}
+
 // Enforce the production boundary on the built graph including shared chunks.
 const isolateApp = {
   name: 'isolate-app',
@@ -21,7 +26,7 @@ const isolateApp = {
       if (!chunk || seen.has(chunk.fileName)) return
       seen.add(chunk.fileName)
       for (const id of Object.keys(chunk.modules)) {
-        if (/\/(mock\.jsx|studio(-state)?\.jsx?|text-review\.js)$/.test(id) ||
+        if (/\/(mock\.jsx|design\.(jsx?|css)|studio(-state)?\.jsx?|text-review\.js)$/.test(id) ||
             /\/app-master\/(react|mock|review)\.js$/.test(id)) {
           this.error('Preview module in app: ' + id)
         }

@@ -43,3 +43,20 @@ disposable synthetic project. Use `npm run preview` to review the immutable
 build. Development mode disables approval. With dependencies installed in
 the sibling compare example, run `node compare.mjs` to compare book and edit
 states at two widths using the packaged runner.
+
+## Studio map for design review
+
+At /?design&filters#edit a reviewer can change book layout or form actions
+above the existing reader without leaving a partially typed bookmark. The
+comparison workspace needs separate live readers to try validation and retry
+side by side without changing that bookmark. Return to annotate a specific
+combination in the existing notes dialog or inspect earlier combinations.
+The book, edit form and confirmation keep their original tasks and IDs.
+No extra product destinations or decisions are required.
+
+Use `/?filters&design&am.v.actions=row&am.compare=book,cover,compact&am.state=selected#edit`
+for a matched pair. Switch to the validation error and retry in just one
+reader. Return to the primary task to annotate an alternative. The comparison
+uses fresh bookmarks. The input state focuses the field, the selected state
+enters 140 and the recovery state submits 313. Use `npm run test:studio` for
+the live comparison, history navigation, sibling isolation and cleanup checks.

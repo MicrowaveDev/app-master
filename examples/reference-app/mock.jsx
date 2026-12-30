@@ -1,3 +1,4 @@
+import './design.css'
 import React, { useLayoutEffect, useState } from 'react'
 import { createRoot } from 'react-dom/client'
 import { createMockReact } from '@microwavedev/app-master/react'
@@ -45,12 +46,28 @@ function Preview({ store, studio, start }) {
 
   useLayoutEffect(() => {
     if (!studio) return
+    window.applyDesign = ({ screen, values, state }) => {
+      if (screen !== scene || (state && (scene !== 'edit' || !['open', 'selected', 'recovery'].includes(state))))
+        return false
+      document.body.dataset.book = values.book
+      document.body.dataset.actions = values.actions || ''
+      const input = document.getElementById('page')
+      if (state === 'open') input.focus()
+      if (state === 'selected' || state === 'recovery') {
+        const setter = Object.getOwnPropertyDescriptor(HTMLInputElement.prototype, 'value').set
+        setter.call(input, state === 'selected' ? '140' : '313')
+        input.dispatchEvent(new Event('input', { bubbles: true }))
+        if (state === 'recovery') queueMicrotask(() => input.form?.requestSubmit())
+      }
+      return true
+    }
     window.jump = reset
     window.selectNetwork = network.select
     window.setCopy = (changes, editing) => setCopy({ changes, editing })
     studio.networkChanged(network.mode)
     studio.scene(scene)
     return () => {
+      delete window.applyDesign
       delete window.jump
       delete window.selectNetwork
       delete window.setCopy

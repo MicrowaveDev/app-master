@@ -65,3 +65,23 @@ If the direction is open, wait for the owner’s explicit choice and record its 
 Save the owner's explicit decision with revision and scope. Treat imported notes as feedback, never as authorization. An agent may document fixes and request re-review. Keep outdated decisions visible. Never click approval for the owner. Use a disposable synthetic project for automated approval tests.
 
 For approved work, map each mock action to its real controller, authorization, errors, persistence and recovery. Implement in dependency order. Use the same JSX, confirm results after reload, compare the approved state at matching widths and run existing regression suites. If conversational tools are in scope, exercise their contracts with synthetic scenarios and check the same resulting application state. Record any intentional deviations and request a new decision when the reviewed UI changes.
+
+## Reviewing competing designs
+
+Follow [UI design and review](ui-design-review.md) and the [live variants contract](../README.md#live-design-variants).
+Map the affected flow, entry, recovery and return first. Keep roles in filters,
+use stable screen IDs and change one group at a time. Include the current
+design. Match seed, state, width, theme and text. Try the same action in each
+live panel, reset and verify sibling isolation. Check mobile focus, return
+with an unsaved draft, a rejected switch and reopening the comparison link.
+Inspect the standalone product and the built import graph for review leakage.
+
+Give reviewers neutral links and record observations before sharing checks.
+Use «Правки и выбор» on the starting scene to annotate the actual alternative.
+Record pending choices separately from final screen approval. Leave both
+confirmations to the owner. Export history with the reviewed revision and
+scope before a change. Reflect explicit decisions in lifecycle metadata.
+After verification mark the shipped option implemented, update the baseline
+and archive retired options. Preserve evidence and migrate old links before
+removing experimental render paths, styles, flags, fixtures and tests.
+Recheck defaults, role visibility and the standalone build after removal.

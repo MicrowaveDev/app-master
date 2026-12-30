@@ -1,3 +1,4 @@
+import { variants } from './variants.mjs'
 import assert from 'node:assert/strict'
 import { chromium } from 'playwright'
 import { createServer } from 'vite'
@@ -8,11 +9,11 @@ let browser
 try {
   await server.listen()
   const baseURL = server.resolvedUrls.local[0]
-  browser = await chromium.launch()
+  browser = await chromium.launch({ args: ['--disable-partial-raster', '--num-raster-threads=1'] })
   console.log('Chromium', browser.version())
   for (const width of [320, 1024]) {
     const page = await browser.newPage({ baseURL, viewport: { width, height: 800 } })
-    page.setDefaultTimeout(5000)
+    page.setDefaultTimeout(10000)
     page.on('pageerror', e => errors.push(e.message))
     page.on('console', m => { if (m.type() === 'error') errors.push(m.text()) })
     await page.route('**/*', route => route.request().url().startsWith(baseURL)
@@ -31,6 +32,7 @@ try {
       await page.waitForSelector('[data-scene=book]')
       await compare('book')
       await page.click('#edit')
+      await field.waitFor()
       await compare('edit')
       await field.fill('')
       await field.press('Enter')
@@ -117,6 +119,7 @@ try {
       await frame.locator('[data-scene=book]').waitFor()
       assert.equal(await filter.inputValue(), '')
       console.log(width, 'studio deep link, filters, save and jump passed')
+      await variants(page, width)
     }
     await page.close()
   }

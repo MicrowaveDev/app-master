@@ -26,6 +26,8 @@
     "studio.css",
     "compare.js",
     "studio-state.js",
+    "design.js",
+    "design.jsx",
     "text-review.js"
   ],
   "engines": {

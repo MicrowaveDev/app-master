@@ -286,3 +286,75 @@ the resulting `parent.scene(id)` as usual, and return false to reject a switch.
 Without it Studio uses `jump(id)`. Index selections, arrows and explicit restarts
 still call `jump`. Links and notes can open hidden screens, clearing an incompatible
 filter. Feedback, approval totals and exports always cover the full registry.
+
+### Live design variants
+
+Pass an optional static `designVariants` object to ReviewStudio. Omit it to
+keep the original bridge, URLs, feedback files and storage. See the
+[reference entry](examples/reference-app/index.jsx) and [preview adapter](examples/reference-app/mock.jsx).
+
+```jsx
+const designVariants = {
+  groups: [
+    { id: 'scale', label: 'Rating', baseline: 'dots',
+      component: 'Rating', screens: ['edit', 'retry'],
+      options: [
+        { id: 'dots', label: 'Dots', status: 'current' },
+        { id: 'steps', label: 'Steps', status: 'proposed' },
+      ] },
+  ],
+  states: [{ id: 'selected', label: 'Rated', screens: ['edit'] }],
+  initial: { scale: 'steps' },
+}
+<ReviewStudio {...props} designVariants={designVariants} />
+```
+
+- IDs use letters A–Z, digits, hyphens and underscores. Keep IDs and labels
+  unique among peers. Supply a live baseline and a status for each option
+  (`current`, `proposed`, `chosen`, `implemented` or `archived`). Archived
+  options remain in history and cannot be selected. A group with one live
+  option has no switcher. Lifecycle metadata comes from the caller.
+- Omit `screens` for global groups or list registered IDs in a flow or role.
+  `component` documents the control the adapter changes on these screens.
+  Studio retains other groups while switching, projecting only applicable
+  values onto each scene. Use existing screen filters for roles.
+- Optional `initial` maps group IDs to live option IDs. Translate historical
+  query flags here after validation. The explicit Studio query takes priority.
+  Keep `#screen` for navigation and reserve `am.*` for Studio. For example
+  `?am.v.scale=steps&am.compare=scale,dots,steps&am.state=selected&am.width=390&am.sync=1#edit`.
+  Unknown choices fall back to baseline, invalid comparisons close and
+  unsupported state or width falls back to initial or auto. The link carries
+  no edited text, draft fields, feedback, scroll offsets or owner decisions.
+- Install synchronous `window.applyDesign({ screen, values, comparison, state })`
+  inside the preview **before** calling `parent.scene(screen)`. Validate the
+  whole request first. Return true for a supported update, including an
+  unchanged selection. Return false without mutation for an incompatible
+  combination. Never call scene recursively from this handler. Keep draft,
+  selected date, rating, scroll and compatible overlays in stable host state.
+  Avoid remounting forms on a design update. Studio keeps the primary frame
+  alive through comparison. An explicit jump still resets the scenario.
+- Each comparison panel runs the same src or srcDoc behind a private parent
+  bridge. Use `parent`, never `top`. Use deterministic, per-frame in-memory
+  data. Same-origin frames share browser storage and are not security
+  boundaries. Named states seed fresh comparisons only, with an empty string
+  for ordinary starts and later navigation. Reset recreates samples. An
+  adapter refusal makes the affected sample unavailable. Compare two or more
+  options in one group. Focus one on narrow displays, expand it within Studio
+  or scroll horizontally at fixed 320, 390, 768 or 1280 px. Auto uses up to
+  390 px. Scroll sync mirrors vertical window offsets, excluding nested lists.
+- «Правки и выбор» applies that panel's option to the original task and opens
+  notes. It requires the starting scene. Reproduce any desired element state
+  in that task before commenting. Private interactions stay in each sample.
+  The owner can separately confirm «Выбрать вариант» or revoke it in an
+  immutable build. One combination per screen may be selected. This action
+  neither updates lifecycle metadata nor approves the screen. Both decisions
+  require the exact project, revision, screen, applicable IDs and feedback.
+  `allowApproval={false}` disables both. Local confirmations cannot verify identity.
+- Use a new revision for changed content or configuration. Each revision has
+  isolated storage. The v3 JSON wraps v1/v2 feedback with project and revision,
+  using JSON keys of the form `[screen, sortedGroupOptionPairs]`. Import replaces
+  this revision's feedback across combinations and invalidates decisions.
+  Stale or incompatible files are rejected. Standalone legacy storage stays
+  untouched. Export the current revision's history separately before updating.
+  It includes lifecycle metadata, feedback, choice events and latest screen
+  marks. History is evidence only and cannot be imported as authority.

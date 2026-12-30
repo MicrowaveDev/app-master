@@ -1,0 +1,10 @@
+.reference-mock[data-book=compact] .reader .cover { display: none; }
+.reference-mock[data-book=compact] .reader section { margin: 1rem 0; }
+.reference-mock[data-book=center] .reader section { flex-direction: column; text-align: center; }
+.reference-mock[data-book=center] .reader .cover { width: 7rem; flex: none; }
+.reference-mock[data-actions=row] .reader form {
+  display: grid;
+  grid-template-columns: 2fr 1fr;
+  column-gap: .5rem;
+}
+.reference-mock[data-actions=row] .reader form > :not(button) { grid-column: 1 / -1; }
