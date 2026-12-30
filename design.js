@@ -28,6 +28,14 @@ function screens(item, ids) {
     check(item.screens.every(id => ids.includes(id)))
   }
 }
+function checkDate(at) {
+  if (at != null) {
+    check(typeof at === 'string' &&
+      /^\d{4}-\d{2}-\d{2}T(?:[01]\d|2[0-3]):[0-5]\d(?::[0-5]\d(?:\.\d{1,3})?)?(?:Z|[+-]\d{2}:\d{2})$/.test(at) &&
+      Number.isFinite(Date.parse(at)) &&
+      new Date(at.slice(0,10)).toISOString().slice(0,10) === at.slice(0,10))
+  }
+}
 export function validateDesign({ groups, states, initial }, ids) {
   entries(groups)
   for (const group of groups) {
@@ -36,6 +44,7 @@ export function validateDesign({ groups, states, initial }, ids) {
     entries(group.options)
     for (const option of group.options) {
       check(phases.has(option.status))
+      checkDate(option.at)
       if (option.versions === undefined) {
         check(option.defaultVersion === undefined)
         continue
@@ -43,12 +52,7 @@ export function validateDesign({ groups, states, initial }, ids) {
       entries(option.versions, false)
       for (const version of option.versions) {
         check(phases.has(version.status))
-        if (version.at != null) {
-          check(typeof version.at === 'string' &&
-            /^\d{4}-\d{2}-\d{2}T(?:[01]\d|2[0-3]):[0-5]\d(?::[0-5]\d(?:\.\d{1,3})?)?(?:Z|[+-]\d{2}:\d{2})$/.test(version.at) &&
-            Number.isFinite(Date.parse(version.at)) &&
-            new Date(version.at.slice(0,10)).toISOString().slice(0,10) === version.at.slice(0,10))
-        }
+        checkDate(version.at)
         if (version.snapshot != null)
           check(typeof version.snapshot === 'string' && version.snapshot.trim())
       }
@@ -93,6 +97,16 @@ export function resolve(group, value) {
   const status = option?.status === 'archived' ? 'archived' : version?.status ?? option?.status
   const known = !!option && (tag ? !!version && id === base + '@' + tag : option.status !== 'archived' && !option.versions && id === base)
   return { id, base, label, version, status, known, available: known && (!tag || !!version.snapshot) }
+}
+// Keep catalog order for ties and undated studies. Never reorder a shared comparison URL.
+export function orderedChoices(group) {
+  const baseline = pin(group, group.baseline)
+  const rank = o => o.id === baseline ? 0 : o.status === 'current' ? 1 : 2
+  const time = o => o.at ? Date.parse(o.at) : -Infinity
+  return group.options.flatMap(option => {
+    if (!option.versions) return [{ ...resolve(group, option.id), at: option.at }]
+    return versions(option).map(v => ({ ...resolve(group, option.id + '@' + v.id), at: v.at }))
+  }).sort((a,b) => rank(a) - rank(b) || time(b) - time(a))
 }
 export function selection(config, screen, values = {}) {
   return Object.fromEntries(applicable(config.groups, screen).map(g => {

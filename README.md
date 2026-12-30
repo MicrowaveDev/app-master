@@ -314,6 +314,16 @@ const designVariants = {
   (`current`, `proposed`, `chosen`, `implemented` or `archived`). Archived
   options with no version catalog remain in history only. A single live
   option needs no switcher unless version history is available. Lifecycle metadata comes from the caller.
+- When several groups apply, choose a type once in the toolbar. Changing
+  type only changes the controls on display. The current baseline heads
+  the list. Supply an optional ISO timestamp with offset in `option.at`
+  for plain options or `version.at` for retained versions. Newer proposals
+  come first, undated entries follow dated ones. Use the actual introduction
+  time, never the build time. Equal option dates retain catalog order.
+- Compare opens the multiselect for that type. Studio preselects the
+  baseline and the previewed alternative, or the newest available proposal
+  when viewing the baseline. Explicit comparison URLs retain the requested
+  order and open directly without interrupting the preview.
 - Omit `screens` for global groups or list registered IDs in a flow or role.
   `component` documents the control the adapter changes on these screens.
   Studio retains other groups while switching, projecting only applicable

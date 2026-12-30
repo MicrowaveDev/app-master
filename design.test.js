@@ -1,6 +1,6 @@
 import test from 'node:test'
 import assert from 'node:assert/strict'
-import { historyGroups, pin, resolve, versions, versionDate, readDecisions, chosen, choiceKey, invalidateDesign, recordChoice, applyDesign, designFile, link, readDesign, readLink, scope, selection, validateDesign } from './design.js'
+import { orderedChoices, historyGroups, pin, resolve, versions, versionDate, readDecisions, chosen, choiceKey, invalidateDesign, recordChoice, applyDesign, designFile, link, readDesign, readLink, scope, selection, validateDesign } from './design.js'
 import { approval, invalidate, status } from './studio-state.js'
 
 const ids = ['viewer', 'editor']
@@ -179,4 +179,19 @@ test('version scopes bind feedback, imports, choices and approval to exactly one
   assert.throws(()=>readDesign(file,'demo','changed',catalog,ids))
   assert.throws(()=>readDesign(file.replaceAll('a@old','a'),'demo','r',catalog,ids))
   assert.equal(scope(setup({...history,defaultVersion:'next'}),'editor',{}),scope(catalog,'editor',{layout:'a@next'}))
+})
+
+test('current first, then newest snapshots and options, stable undated tail', () => {
+  const group = { id:'view', label:'View', baseline:'base', options: [
+    { id:'old', label:'Old', status:'proposed', at:'2026-01-01T10:00:00+02:00' },
+    { id:'plain', label:'Plain', status:'proposed' },
+    { id:'base', label:'Base', status:'current' },
+    { id:'new', label:'New', status:'proposed', defaultVersion:'v1',
+      versions:[{id:'v1',status:'proposed',at:'2026-01-01T09:00:00Z',snapshot:'file'}] },
+    { id:'last', label:'Last', status:'proposed' },
+  ] }
+  validateDesign({groups:[group]},ids)
+  assert.deepEqual(orderedChoices(group).map(o=>o.id),['base','new@v1','old','plain','last'])
+  group.options[0].at = '2026-02-31T12:00Z'
+  assert.throws(()=>validateDesign({groups:[group]},ids))
 })

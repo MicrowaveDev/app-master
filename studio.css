@@ -293,31 +293,28 @@
   }
 }
 
-.am-studio .am-tools, .am-studio .am-tools > div, .am-studio .am-tools .am-field {
-  display: flex;
-  flex-wrap: wrap;
-  align-items: center;
-  font-size: .875rem;
-  gap: 6px;
-}
 .am-studio .am-tools {
-  padding: 4px 8px;
-  background: #181b19;
-  border-bottom: 1px solid #39423b;
+  display:grid;
+  grid-template-columns: minmax(0, 164px) minmax(0, 268px) auto;
+  align-items:center;
+  justify-content:start;
+  font-size:.875rem;
+  gap:6px;
+  padding:5px 8px;
+  background:#181b19;
+  border-bottom:1px solid #39423b;
 }
-.am-studio .am-tools > div { flex-wrap: nowrap; }
-.am-studio .am-tools input { width: 20px; height: 20px; accent-color: #c3ec99; }
-.am-studio .am-tools > div { max-width: 100%; }
-.am-studio .am-tools .am-field { flex-wrap: nowrap; overflow-wrap:anywhere; }
-.am-studio .am-tools .am-field > span { flex:none; max-width:35%; }
-.am-studio .am-tools .am-select { width:182px; }
-@media(max-width:480px) {
-  .am-studio .am-tools > div { width:100%; }
-  .am-studio .am-tools .am-field { flex:1; }
-  .am-studio .am-tools .am-field > span { width:max-content; max-width:38%; }
-  .am-studio .am-tools .am-select { flex:1; }
+.am-studio .am-tools > span { overflow-wrap:anywhere; }
+.am-studio .am-tools > .am-select { min-width:0; }
+.am-studio .am-tools > button { color:#b6dfce; }
+@media(max-width:560px) {
+  .am-studio .am-tools { grid-template-columns:minmax(0, 1fr) minmax(0, 1.45fr) auto; gap:4px; }
+  .am-studio .am-tools > button { padding:0 4px; font-size:13px; }
+  .am-studio .am-tools .am-select button { font-size:13px; padding:0 5px; gap:2px; }
+  .am-studio .am-tools .am-select button > span > span { display:block; white-space:nowrap; text-overflow:ellipsis; }
+  .am-studio .am-tools .am-select button small { display:none; }
+  .am-studio .am-tools .am-select button > span { min-width:0; }
 }
-.am-studio .am-tools > div > button { flex:none; }
 .am-sheet .am-field { display:flex; align-items:center; gap:8px; justify-content:space-between; }
 .am-sheet .am-field .am-select { width:64%; }
 .am-studio .am-comparison {

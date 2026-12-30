@@ -1,31 +1,32 @@
 import React, { useEffect, useId, useLayoutEffect, useRef, useState } from 'react'
-import { applicable, applyDesign, live, phases, sizes, pin, resolve, versions, versionDate } from './design.js'
+import { applicable, applyDesign, live, phases, sizes, pin, resolve, orderedChoices, versionDate } from './design.js'
 
 function initialPair(group, current) {
-  const available = choices(group).filter(o => o.available && o.status !== 'archived')
-  const candidates = [group.baseline, current || group.baseline,
-    ...live(group).map(o => o.id), ...available.map(o => o.id)]
-  return [...new Set(candidates.map(id => pin(group,id)))].slice(0,2)
+  const available = orderedChoices(group).filter(o => o.available && o.status !== 'archived')
+  const ids = available.map(o => o.id)
+  const candidates = [pin(group,group.baseline), pin(group,current ?? group.baseline),
+    ...available.filter(o => o.status === 'proposed').map(o => o.id), ...ids]
+  return [...new Set(candidates.filter(id => ids.includes(id)))].slice(0,2)
 }
 
 export function DesignBar({ config, screen, values, change, compare }) {
+  const [type, setType] = useState('')
   const groups = applicable(config.groups, screen).filter(g => live(g).length > 1 || g.options.some(o => o.versions))
-  if (!groups.length) return null
+  const g = groups.find(item => item.id === type) ?? groups[0]
+  if (!g) return null
+  const pair = initialPair(g, values[g.id])
   return <div className="am-tools">
-    {groups.map(g => <div key={g.id}>
-      <div className="am-field"><span>{g.label}</span>
-        <StudioSelect label={g.label} testId={'design-' + g.id} value={pin(g, values[g.id] ?? g.baseline)}
-          options={designRows(g).filter(o => o.status !== 'archived' || o.id === values[g.id])}
-          onChange={value => change({ ...values, [g.id]: value })} />
-      </div>
-      <button aria-label={'Сравнить · ' + g.label} onClick={() => compare({
-        group: g.id, options: initialPair(g,values[g.id]),
-        state: '', width: 0, sync: false,
-      })}>Сравнить</button>
-    </div>)}
+    {groups.length > 1
+      ? <StudioSelect label="Тип вариантов" testId="variant-type" value={g.id} options={groups} onChange={setType} />
+      : <span>{g.label}</span>}
+    <StudioSelect key={g.id} label={g.label} testId={'design-' + g.id} value={pin(g, values[g.id] ?? g.baseline)}
+      options={designRows(g).filter(o => o.status !== 'archived' || o.id === values[g.id])}
+      onChange={value => change({ ...values, [g.id]: value })} />
+    <button aria-label={'Сравнить · ' + g.label} disabled={!pair.length} onClick={() => compare({
+      group: g.id, options: pair, pick: true, state: '', width: 0, sync: false,
+    })}>Сравнить</button>
   </div>
 }
-
 
 // Keep recovery independent of the inert primary preview. Let the reviewer
 // replace several unavailable pins before submitting one atomic request.
@@ -153,6 +154,7 @@ export function Comparison({ title, config, screen, values, spec, update, close,
   }, [notice])
   useLayoutEffect(() => {
     back.current.focus()
+    if (spec.pick) setMenu({})
     const measure = () => resize(innerWidth)
     window.addEventListener('resize', measure)
     return () => window.removeEventListener('resize', measure)
@@ -340,7 +342,7 @@ export function StudioSelect({ label, testId, options, value, onChange, count = 
         role="option" aria-selected={!option.disabled && index === selected} data-cursor={cursor === index}
         aria-disabled={!!option.disabled} data-value={option.id}
         data-testid={(count ? 'active' : testId) + '-' + option.id} onClick={() => commit(index)}>
-        <span>{option.label}{option.detail && <small>{option.detail}</small>}</span>
+        <span>{option.label}{option.detail && <small>{option.detail}{option.at && <> · {versionDate(option.at)}</>}</small>}</span>
         {!option.disabled && index === selected && <Glyph name="check" />}
       </div>)}
     </div>}
@@ -367,14 +369,10 @@ function Tool({name,label,buttonRef,children,...props}) {
   return <button ref={buttonRef} aria-label={label} title={label} {...props}><Glyph name={name}/>{children}</button>
 }
 function designRows(group) {
-  return choices(group).map(o => ({
+  return orderedChoices(group).map(o => ({
     ...o, disabled: !o.available,
     detail: o.available ? phases.get(o.status) : phases.get(o.status) + ' · Снимок недоступен',
   }))
-}
-function choices(group) {
-  return group.options.flatMap(o => o.versions
-    ? versions(o).map(v => resolve(group,o.id + '@' + v.id)) : [resolve(group,o.id)])
 }
 function Picker({ menu, group, states, spec, left, close, apply }) {
   const ref = useRef()
@@ -383,7 +381,7 @@ function Picker({ menu, group, states, spec, left, close, apply }) {
   const [query, search] = useState('')
   const [archive, showArchive] = useState(() => draft.options.some(id => resolve(group,id).status === 'archived'))
   const { settings, base } = menu
-  const rows = choices(group)
+  const rows = orderedChoices(group)
   const title = settings ? 'Настройки вида' : base ? 'Версии · ' + group.options.find(o => o.id === base).label : 'Для просмотра'
   const filtered = rows.filter(o => (!base || o.base === base) && o.label.toLowerCase().includes(query.trim().toLowerCase()))
   const visible = filtered.filter(o => o.status !== 'archived')
@@ -401,7 +399,7 @@ function Picker({ menu, group, states, spec, left, close, apply }) {
     return <label className="am-row" key={o.id}>
       <input type="checkbox" aria-label={'В сравнении · ' + o.label} checked={on} disabled={!o.available}
         onChange={() => setDraft({...draft,options:on ? selected.filter(id => id !== o.id) : [...selected,o.id]})} />
-      <div>{o.label}{o.version && <small>{versionDate(o.version.at)}</small>}
+      <div>{o.label}{(o.version || o.at) && <small>{versionDate(o.at)}</small>}
         {!o.available && <small>Снимок недоступен</small>}
       </div>
       <small>{phases.get(o.status)}</small>
