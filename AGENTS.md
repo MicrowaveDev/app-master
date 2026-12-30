@@ -21,3 +21,10 @@ The [reference project](examples/reference-app/README.md) and
 [comparison runner](examples/compare/README.md) have independent installs.
 Keep review data out of application bundles. Run real browser checks against
 the example when changing Studio. Never issue an owner approval during review.
+
+Use the controlled StudioSelect in design.jsx for every single-choice list
+in Review Studio. Keep the counter exclusive to active preview switching.
+Preserve empty IDs, numeric zero, status and disabled rows. Check both
+opening directions, keyboard and touch, and Escape inside the parent dialog.
+The Studio rule excludes product controls, multi-selection and historical
+studies. Run npm test and the reference-app Studio and production checks.

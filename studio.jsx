@@ -1,5 +1,5 @@
 import React, { useEffect, useLayoutEffect, useRef, useState } from 'react'
-import { Comparison, DesignBar, Recovery } from './design.jsx'
+import { Comparison, DesignBar, Recovery, StudioSelect } from './design.jsx'
 import {
   applyDesign, choiceKey, chosen, designFile, invalidateDesign, link, phases, historyGroups, resolve, versions, versionDate,
   readDecisions, readDesign, readLink, recordChoice, scope, selection, validateDesign,
@@ -642,17 +642,12 @@ function Shell({
             </button>
             {options.length > 0 && (
               <div className="filters">
-                <select aria-label="Фильтр макетов" value={active?.label ?? ''}
-                  onChange={e => choose(options.find(item => item.label === e.target.value))}>
-                  <option value="">Все</option>
-                  {options.map(item => <option key={item.label}>{item.label}</option>)}
-                </select>
-                {variant && (
-                  <select aria-label="Вариант макета" value={variant.label}
-                    onChange={e => choose(active, active.variants.find(item => item.label === e.target.value))}>
-                    {active.variants.map(item => <option key={item.label}>{item.label}</option>)}
-                  </select>
-                )}
+                <StudioSelect label="Фильтр макетов" testId="screen-filter" value={active?.label ?? ''}
+                  options={[{id:'',label:'Все'}, ...options.map(({label}) => ({id:label,label}))]}
+                  onChange={value => choose(options.find(item => item.label === value))} />
+                {variant && <StudioSelect label="Вариант макета" testId="screen-variant" value={variant.label}
+                  options={active.variants.map(({label}) => ({id:label,label}))}
+                  onChange={value => choose(active, active.variants.find(item => item.label === value))} />}
               </div>
             )}
             <div className="control">
@@ -754,16 +749,15 @@ function Shell({
                 и правки.
               </p>
               {hasNetwork && (
-                <label className="network">
+                <div className="network">
                   Сеть
-                  <select value={network} onChange={(e) => win().selectNetwork(e.target.value)}>
-                    <option value="instant">Мгновенно</option>
-                    <option value="normal">Обычная</option>
-                    <option value="slow">Медленная</option>
-                    <option value="very-slow">Очень медленная</option>
-                    <option value="error">Ошибка один раз</option>
-                  </select>
-                </label>
+                  <StudioSelect label="Сеть" testId="network" value={network}
+                    onChange={value => win().selectNetwork(value)} options={[
+                      {id:'instant',label:'Мгновенно'}, {id:'normal',label:'Обычная'},
+                      {id:'slow',label:'Медленная'}, {id:'very-slow',label:'Очень медленная'},
+                      {id:'error',label:'Ошибка один раз'},
+                    ]} />
+                </div>
               )}
               <button className="restart" onClick={() => jump(id)}>
                 <RotateCcw size={16} /> Начать экран заново

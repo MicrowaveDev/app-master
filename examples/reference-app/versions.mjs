@@ -1,3 +1,4 @@
+import { select, menus } from './select.mjs'
 // Production fixtures only. No sign-offs or design choices.
 import assert from 'node:assert/strict'
 import { readFile } from 'node:fs/promises'
@@ -26,6 +27,7 @@ try {
       await page.mouse.move(0,0)
       if(process.env.AM_CAPTURE) await page.screenshot({path:process.env.AM_CAPTURE+width+name+'.png'})
     }
+    await menus(page,capture)
     const fit = async () => assert(await page.evaluate(()=>[document.documentElement,...document.querySelectorAll(
       '.am-comparison,.am-toolbar,.am-picker,.am-sheet,.am-caption,.am-tools')].every(el=>el.scrollWidth<=el.clientWidth+1)))
     // Exercise long consumer labels without changing the shipped reader copy.
@@ -122,7 +124,7 @@ try {
     assert.equal(await field('v4').inputValue(),'119')
     for(const size of [320,390]) {
       await click('Настройки вида')
-      await page.getByLabel('Ширина').selectOption(String(size))
+      await select(page.getByLabel('Ширина'),String(size))
       await click('Применить')
       for(const tag of ['v4','v3']) assert.equal(await field(tag).evaluate(el=>el.ownerDocument.defaultView.innerWidth),size)
       await fit()
@@ -152,7 +154,7 @@ try {
     await page.getByLabel('Комментарий',{exact:true}).fill('Scoped to cover v4')
     await click('Добавить комментарий')
     await click('Закрыть')
-    await page.getByTestId('design-book').selectOption('cover@v3')
+    await select(page.getByTestId('design-book'),'cover@v3')
     await page.locator('.notes').click()
     assert.equal(await note.inputValue(),'')
     assert.equal(await page.locator('.comment').count(),0)
@@ -198,9 +200,9 @@ try {
     await page.getByText(/Запрошенный снимок недоступен/).waitFor()
     await click('Открыть исходный макет')
     await page.getByText(/Макет не смог открыть/).waitFor()
-    await page.getByTestId('recover-book').selectOption('cover@v3')
+    await select(page.getByTestId('recover-book'),'cover@v3')
     await click('Открыть выбранное')
-    assert.equal(await page.getByTestId('design-book').inputValue(),'cover@v3')
+    assert.equal(await page.getByTestId('design-book').getAttribute('data-value'),'cover@v3')
     assert.equal(await page.frameLocator('iframe[title="Закладка"]').locator('body').getAttribute('data-snapshot'),'reader-cover-wide')
     await page.close()
     console.log(width,'version links, archive, dimensions, isolation, export, stale import and missing snapshot passed')

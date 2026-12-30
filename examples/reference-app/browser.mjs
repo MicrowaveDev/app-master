@@ -1,3 +1,4 @@
+import { select } from './select.mjs'
 import { variants } from './variants.mjs'
 import assert from 'node:assert/strict'
 import { chromium } from 'playwright'
@@ -102,7 +103,7 @@ try {
       await page.goto('/?filters#saved')
       await frame.locator('[data-scene=saved]').waitFor()
       const filter = page.getByLabel('Фильтр макетов')
-      await filter.selectOption('Чтение')
+      await select(filter,'Чтение')
       await frame.locator('[data-scene=book]').waitFor()
       assert.equal(await page.locator('.index em').innerText(), '1 / 2')
       await page.getByTitle('Предыдущий экран').click()
@@ -111,13 +112,13 @@ try {
       await page.getByRole('searchbox').fill('saved')
       await page.getByText('Нет совпадений').waitFor()
       await page.getByLabel('Закрыть').click()
-      await filter.selectOption('Закладка')
-      await page.getByLabel('Вариант макета').selectOption('Итог')
+      await select(filter,'Закладка')
+      await select(page.getByLabel('Вариант макета'),'Итог')
       await frame.locator('[data-scene=saved]').waitFor()
       assert(await page.locator('header').evaluate(el => el.scrollWidth <= el.clientWidth))
       await page.goto('/?filters#book')
       await frame.locator('[data-scene=book]').waitFor()
-      assert.equal(await filter.inputValue(), '')
+      assert.equal(await filter.getAttribute('data-value'), '')
       console.log(width, 'studio deep link, filters, save and jump passed')
       await variants(page, width)
     }

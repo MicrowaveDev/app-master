@@ -13,13 +13,11 @@ export function DesignBar({ config, screen, values, change, compare }) {
   if (!groups.length) return null
   return <div className="am-tools">
     {groups.map(g => <div key={g.id}>
-      <label>{g.label}
-        <select data-testid={'design-' + g.id} value={pin(g, values[g.id] ?? g.baseline)}
-          onChange={e => change({ ...values, [g.id]: e.target.value })}>
-          {choices(g).filter(o => o.status !== 'archived' || o.id === values[g.id]).map(o =>
-            <option key={o.id} value={o.id} disabled={!o.available}>{o.label} · {phases.get(o.status)}</option>)}
-        </select>
-      </label>
+      <div className="am-field"><span>{g.label}</span>
+        <StudioSelect label={g.label} testId={'design-' + g.id} value={pin(g, values[g.id] ?? g.baseline)}
+          options={designRows(g).filter(o => o.status !== 'archived' || o.id === values[g.id])}
+          onChange={value => change({ ...values, [g.id]: value })} />
+      </div>
       <button aria-label={'Сравнить · ' + g.label} onClick={() => compare({
         group: g.id, options: initialPair(g,values[g.id]),
         state: '', width: 0, sync: false,
@@ -41,16 +39,13 @@ export function Recovery({config, screen, values, retry}) {
     <p>Выберите другую версию или вариант.</p>
     {groups.map(g => {
       const current = pin(g,draft[g.id] ?? g.baseline)
-      const rows = choices(g)
-      return <label key={g.id}>{g.label}
-        <select data-testid={'recover-' + g.id} value={current}
-          onChange={e => { reject(false); setDraft({...draft,[g.id]:e.target.value}) }}>
-          {!rows.some(o => o.id === current) && <option disabled value={current}>{current} · Недоступен</option>}
-          {rows.map(o => <option key={o.id} value={o.id} disabled={!o.available}>
-            {o.label} · {o.available ? phases.get(o.status) : 'Снимок недоступен'}
-          </option>)}
-        </select>
-      </label>
+      const rows = designRows(g)
+      if (!rows.some(o => o.id === current))
+        rows.unshift({ id: current, label: current, detail: 'Недоступен', disabled: true })
+      return <div key={g.id} className="am-field">{g.label}
+        <StudioSelect label={g.label} testId={'recover-' + g.id} value={current} options={rows}
+          onChange={value => { reject(false); setDraft({...draft,[g.id]:value}) }} />
+      </div>
     })}
     {rejected && <p role="alert">Макет не смог открыть снимок. Попробуйте другой вариант.</p>}
     <button className="save" onClick={() => submit(draft)}>Открыть выбранное</button>
@@ -210,7 +205,8 @@ export function Comparison({ title, config, screen, values, spec, update, close,
       }} />}
     {shown && options.length > 1 && <div className="am-switch">
       <Tool name="back" label="Предыдущий вариант" onClick={() => move(-1)} />
-      <ActiveVariant {...{ options, shown, choose }} />
+      <StudioSelect label="Активный вариант" testId="active-variant" count
+        options={options} value={shown} onChange={choose} />
       <Tool name="next" label="Следующий вариант" onClick={() => move(1)} />
     </div>}
     {notice && <div role="status">{notice}</div>}
@@ -238,22 +234,53 @@ export function Comparison({ title, config, screen, values, spec, update, close,
 }
 
 // The cursor is tentative. Only a committed choice changes the visible frame.
-function ActiveVariant({ options, shown, choose }) {
+export function StudioSelect({ label, testId, options, value, onChange, count = false }) {
   const id = useId()
   const root = useRef()
   const trigger = useRef()
-  const selected = options.findIndex(o => o.id === shown)
+  const list = useRef()
+  const selected = options.findIndex(o => o.id === value)
+  const enabled = options.flatMap((o,i) => o.disabled ? [] : [i])
+  const initial = enabled.includes(selected) ? selected : enabled[0]
   const [cursor, setCursor] = useState(null)
   const open = cursor !== null
   const dismiss = () => setCursor(null)
   function commit(index) {
-    choose(options[index].id)
+    if (!enabled.includes(index)) return
+    onChange(options[index].id)
     dismiss()
     trigger.current.focus({ preventScroll: true })
   }
+  // Keep the list inside its dialog for focus/inert handling. Fixed coordinates
+  // let it extend past the dialog's scrolling body without a separate portal.
   useLayoutEffect(() => {
-    if (open) document.getElementById(id + '-' + cursor)?.scrollIntoView({ block: 'nearest' })
-  }, [cursor, id, open])
+    if (!open) return
+    const node = list.current
+    function position() {
+      const box = trigger.current.getBoundingClientRect()
+      const width = Math.min(innerWidth - 16, Math.max(240, box.width + (count ? 80 : 0)))
+      const left = count ? (innerWidth-width)/2 : Math.max(8,Math.min(box.left,innerWidth-width-8))
+      node.style.width = width + 'px'
+      const below = innerHeight - box.bottom - 14
+      const above = box.top - 14
+      const up = below < Math.min(node.scrollHeight + 2,340) && above > below
+      node.style.maxHeight = Math.max(0, Math.min(340, up ? above : below)) + 'px'
+      node.style.left = left + 'px'
+      node.style.top = up ? 'auto' : box.bottom + 6 + 'px'
+      node.style.bottom = up ? innerHeight - box.top + 6 + 'px' : 'auto'
+    }
+    const scroll = e => { if (!node.contains(e.target)) position() }
+    position()
+    window.addEventListener('resize',position)
+    document.addEventListener('scroll',scroll,true)
+    return () => {
+      window.removeEventListener('resize',position)
+      document.removeEventListener('scroll',scroll,true)
+    }
+  }, [open,count])
+  useLayoutEffect(() => {
+    if (open) list.current.children[cursor]?.scrollIntoView({ block: 'nearest' })
+  }, [cursor, open])
   useEffect(() => {
     if (!open) return
     const outside = event => {
@@ -268,16 +295,16 @@ function ActiveVariant({ options, shown, choose }) {
     }
   }, [open])
   function keydown(event) {
-    const last = options.length - 1
+    const index = enabled.indexOf(cursor)
     switch (event.key) {
-      case 'ArrowDown': setCursor(open ? Math.min(last, cursor + 1) : selected); break
-      case 'ArrowUp': setCursor(open ? Math.max(0, cursor - 1) : selected); break
-      case 'Home': setCursor(0); break
-      case 'End': setCursor(last); break
+      case 'ArrowDown': setCursor(open ? enabled[index+1] ?? cursor : initial); break
+      case 'ArrowUp': setCursor(open ? enabled[index-1] ?? cursor : initial); break
+      case 'Home': setCursor(enabled[0]); break
+      case 'End': setCursor(enabled.at(-1)); break
       case 'Enter':
       case ' ':
         if (open) commit(cursor)
-        else setCursor(selected)
+        else setCursor(initial)
         break
       case 'Escape':
         if (!open) return
@@ -288,26 +315,31 @@ function ActiveVariant({ options, shown, choose }) {
     event.preventDefault()
     event.stopPropagation()
   }
-  const label = options[selected].label
-  return <div ref={root} className="am-active">
-    <button ref={trigger} type="button" role="combobox" data-testid="active-variant"
-      aria-label="Активный вариант" aria-describedby={id + '-value'} aria-expanded={open}
+  const current = options[selected]
+  const text = [current?.label, current?.detail].filter(Boolean).join(' · ')
+  return <div ref={root} className="am-select">
+    <button ref={trigger} type="button" role="combobox" data-testid={testId}
+      data-value={value} disabled={!enabled.length} aria-label={label}
+      aria-describedby={id + '-value'} aria-expanded={open}
       aria-controls={open ? id : undefined} aria-haspopup="listbox"
       aria-activedescendant={open ? id + '-' + cursor : undefined}
       onBlur={dismiss} onKeyDown={keydown} onClick={() => {
         trigger.current.focus({ preventScroll: true })
-        setCursor(open ? null : selected)
+        setCursor(open ? null : initial)
       }}>
-      <b>{selected + 1} из {options.length}</b>
-      <span id={id + '-value'} title={label}>{label}</span>
+      {count && <b>{selected + 1} из {options.length}</b>}
+      <span id={id + '-value'} title={text}>{current?.label}
+        {current?.detail && <small>{current.detail}</small>}
+      </span>
       <Glyph name="down" />
     </button>
-    {open && <div role="listbox" id={id} aria-label="Варианты для просмотра"
+    {open && <div ref={list} role="listbox" id={id} aria-label={label + " · список"}
       onMouseDown={event => event.preventDefault()}>
       {options.map((option, index) => <div key={option.id} id={id + '-' + index}
         role="option" aria-selected={index === selected} data-cursor={cursor === index}
-        data-testid={'active-' + option.id} onClick={() => commit(index)}>
-        <span>{option.label}</span>
+        aria-disabled={!!option.disabled} data-value={option.id}
+        data-testid={(count ? 'active' : testId) + '-' + option.id} onClick={() => commit(index)}>
+        <span>{option.label}{option.detail && <small>{option.detail}</small>}</span>
         {index === selected && <Glyph name="check" />}
       </div>)}
     </div>}
@@ -333,6 +365,12 @@ function Glyph({name}) {
 function Tool({name,label,buttonRef,children,...props}) {
   return <button ref={buttonRef} aria-label={label} title={label} {...props}><Glyph name={name}/>{children}</button>
 }
+function designRows(group) {
+  return choices(group).map(o => ({
+    ...o, disabled: !o.available,
+    detail: o.available ? phases.get(o.status) : phases.get(o.status) + ' · Снимок недоступен',
+  }))
+}
 function choices(group) {
   return group.options.flatMap(o => o.versions
     ? versions(o).map(v => resolve(group,o.id + '@' + v.id)) : [resolve(group,o.id)])
@@ -354,7 +392,7 @@ function Picker({ menu, group, states, spec, left, close, apply }) {
     const node = ref.current
     const opener = document.activeElement
     node.showModal()
-    node.querySelector('input,select')?.focus()
+    node.querySelector('input,[role=combobox]')?.focus()
     return () => { node.close(); opener?.focus() }
   }, [])
   function row(o) {
@@ -373,14 +411,15 @@ function Picker({ menu, group, states, spec, left, close, apply }) {
     <div className="am-sheet">
       <div className="between"><strong>{title}</strong><Tool label="Закрыть" name="close" onClick={close}/></div>
       {settings ? <>
-        {!!states.length && <label>Состояние<select aria-label="Состояние" value={draft.state}
-          onChange={e => setDraft({...draft,state:e.target.value})}>
-          <option value="">Начало</option>
-          {states.map(s => <option key={s.id} value={s.id}>{s.label}</option>)}
-        </select></label>}
-        <label>Ширина<select aria-label="Ширина" value={draft.width} onChange={e => setDraft({...draft,width:Number(e.target.value)})}>
-          {sizes.map(n => <option key={n} value={n}>{n ? n + ' px' : 'Авто'}</option>)}
-        </select></label>
+        {!!states.length && <div className="am-field">Состояние
+          <StudioSelect label="Состояние" testId="view-state" value={draft.state}
+            options={[{id:'',label:'Начало'}, ...states]} onChange={state => setDraft({...draft,state})} />
+        </div>}
+        <div className="am-field">Ширина
+          <StudioSelect label="Ширина" testId="view-width" value={draft.width}
+            options={sizes.map(id => ({id, label:id ? id + ' px' : 'Авто'}))}
+            onChange={width => setDraft({...draft,width})} />
+        </div>
         <label><input type="checkbox" checked={draft.sync} onChange={e => setDraft({...draft,sync:e.target.checked})}/>Прокрутка вместе</label>
       </> : <>
         <label className="am-search"><Glyph name="search"/><input type="search" aria-label="Поиск вариантов"
