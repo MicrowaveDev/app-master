@@ -319,7 +319,7 @@ export function StudioSelect({ label, testId, options, value, onChange, count = 
   const text = [current?.label, current?.detail].filter(Boolean).join(' · ')
   return <div ref={root} className="am-select">
     <button ref={trigger} type="button" role="combobox" data-testid={testId}
-      data-value={value} disabled={!enabled.length} aria-label={label}
+      data-value={value} data-unavailable={!!current?.disabled} disabled={!enabled.length} aria-label={label}
       aria-describedby={id + '-value'} aria-expanded={open}
       aria-controls={open ? id : undefined} aria-haspopup="listbox"
       aria-activedescendant={open ? id + '-' + cursor : undefined}
@@ -328,7 +328,8 @@ export function StudioSelect({ label, testId, options, value, onChange, count = 
         setCursor(open ? null : initial)
       }}>
       {count && <b>{selected + 1} из {options.length}</b>}
-      <span id={id + '-value'} title={text}>{current?.label}
+      <span id={id + '-value'} title={text}>
+        <span>{current?.label}</span>
         {current?.detail && <small>{current.detail}</small>}
       </span>
       <Glyph name="down" />
@@ -336,11 +337,11 @@ export function StudioSelect({ label, testId, options, value, onChange, count = 
     {open && <div ref={list} role="listbox" id={id} aria-label={label + " · список"}
       onMouseDown={event => event.preventDefault()}>
       {options.map((option, index) => <div key={option.id} id={id + '-' + index}
-        role="option" aria-selected={index === selected} data-cursor={cursor === index}
+        role="option" aria-selected={!option.disabled && index === selected} data-cursor={cursor === index}
         aria-disabled={!!option.disabled} data-value={option.id}
         data-testid={(count ? 'active' : testId) + '-' + option.id} onClick={() => commit(index)}>
         <span>{option.label}{option.detail && <small>{option.detail}</small>}</span>
-        {index === selected && <Glyph name="check" />}
+        {!option.disabled && index === selected && <Glyph name="check" />}
       </div>)}
     </div>}
   </div>

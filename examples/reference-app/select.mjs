@@ -19,7 +19,9 @@ export async function menus(page, capture) {
     await trigger.click()
     assert.equal(await list.count(),1)
     assert.equal(await trigger.locator('b').count(),0)
-    assert.equal(await list.locator('[aria-selected=true] svg').count(),1)
+    const unavailable = await trigger.getAttribute('data-unavailable') === 'true'
+    assert.equal(await list.locator('[aria-selected=true]').count(),unavailable ? 0 : 1)
+    assert.equal(await list.locator('svg').count(),unavailable ? 0 : 1)
     assert(await list.evaluate(el => {
       const r = el.getBoundingClientRect()
       return r.width > 0 && r.height > 0 && r.left >= 0 && r.right <= innerWidth &&
@@ -84,6 +86,9 @@ export async function menus(page, capture) {
   await control('recover-book').click()
   const missing = control('recover-book-cover@v1')
   assert.equal(await missing.getAttribute('aria-disabled'),'true')
+  assert.equal(await missing.getAttribute('aria-selected'),'false')
+  assert.equal(await missing.locator('svg').count(),0)
+  assert.equal(await missing.evaluate(el=>getComputedStyle(el).backgroundColor),'rgba(0, 0, 0, 0)')
   await missing.evaluate(el => el.click())
   assert(await list.isVisible())
   await page.keyboard.press('Home')
