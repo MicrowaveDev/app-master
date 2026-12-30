@@ -16,6 +16,10 @@ Before designing any mock, write or update the [page and window map](ui-template
 
 Try the shortest path first. Can a direct action, an inline section or a state of the current page do the job? Keep a separate page when the task needs its own context or a destination people return to. Use a dialog for a decision that must interrupt work and a menu when people need to choose among actions. Give loading, empty and error states their own mock scenarios where useful without automatically adding destinations.
 
+**Justify every modal interruption.** Record the trigger, the decision that cannot wait and why an inline action or undo would be insufficient. Let people go back without confirmation whenever return is safe and reversible.
+
+For a private draft, specify who can access it, where it lives, how long it survives and which events erase it. Tell users what they can recover and until when. Warn once, immediately before the action that would actually lose work. Name what will be lost. Give “Keep editing” clear priority and make “Delete draft” a distinct, deliberate choice. [Test dismissal and recovery](ui-checks.md#test-interruptions-and-draft-loss) against those promises.
+
 Give equivalent navigation choices, such as Profile and Help in the header, the same transition, header layout and return behavior. Respect reduced motion on entry and return. Both the visible return control and system Back should restore the task, permitted draft input, scroll position and focus on the opener.
 
 Trace one task through its data, state owner, service boundary, pending state, result and recovery. Specify what persists, resets or must never be stored. Use synthetic fixtures. For React wiring follow [From a brief](from-brief.md).

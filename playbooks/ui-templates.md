@@ -25,6 +25,8 @@ Complete this map before the first mock. Keep it with the brief or plan and reus
 
 Group equivalent entry points in the map. Before implementation, record any difference in navigation or state restoration, the affected roles and the product reason. For example, guests can reach urgent help immediately without sign-in or a blocking confirmation, even when Profile requires authentication. Never expose protected data or restore private input across accounts.
 
+For each modal ID, record the trigger, consequence of skipping it, why inline handling or undo falls short, action labels, default focus and dismissal result. For private drafts, include access, storage, expiry and the exact step that loses work.
+
 Record simplifications beside the map. For example, remove the “Options” menu when its only remaining action is “Copy address”. Put that action beside the venue in S2. Retain W1 because skipping the decision risks losing a booking.
 
 ### Scenario checks
@@ -32,6 +34,8 @@ Record simplifications beside the map. For example, remove the “Options” men
 | Screen and start | Action or interruption | Expected result | Must stay stable | Evidence |
 | --- | --- | --- | --- | --- |
 | S1, Tuesday, topic filter active | Open S2 and go back | Schedule returns | Date, filter, query, row focus and scroll | Paired captures and focus assertion |
+
+For draft flows, add rows for empty, filled then cleared and filled input. Record the exit path, warning count, focus and contents on return using the [interruption checks](ui-checks.md#test-interruptions-and-draft-loss).
 
 ## First pass assignments
 

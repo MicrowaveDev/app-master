@@ -46,9 +46,16 @@ When a function moves or disappears, revisit its parent menu, page and entry poi
 2. Change the simulated participant or trigger a failure from the shell or launcher. Verify the user sees the appropriate data, error and recovery actions. Check that the product can complete its own steps without a Studio button.
 3. For each action, name the user goal and verify the promised result. Save the second item in a filtered list, reopen it and check the first is unchanged. Back should restore the filter, scroll and focus. Remove dead links, empty destinations and buttons that only announce success without doing the work.
 4. Repeat as a viewer and an editor. Check that the profile describes the active account and navigation reflects its permissions. Follow a deep link to the second item. Reject a generic dashboard, the first item or another role's controls in place of the requested detail or an access explanation.
-5. Try a sensitive step with a synthetic marker. Verify typing, paste and autofill cannot populate a secret, and success and failure cause no external request. Cancel a discard warning and verify the draft survives.
+5. Try a sensitive step with a synthetic marker. Verify typing, paste and autofill cannot populate a secret, and success and failure cause no external request. If a discard warning appears, cancel it and verify the draft survives.
 6. Exercise optional effects separately. For example, save an event with “Notify guests” off by default, then repeat with it selected. Check both outcomes in the simulated recipient's view.
 7. Capture the product viewport alone. Include a separate shell screenshot when reviewing Studio itself. Record the scenario and any [boundary violation](from-brief.md#keep-review-controls-outside-the-product-ui) before handoff.
+
+### Test interruptions and draft loss
+
+- For each modal, compare the actual consequence of proceeding without it with the reason in the map. Flag interruptions that protect no decision.
+- Try visible Back, system Back and Close separately with an untouched empty draft, one filled then cleared, and one still filled. Expect no prompt when nothing would be lost or the draft remains recoverable. At actual loss, verify one warning even when both the app and platform handle navigation.
+- Check the dialog’s accessible name and action labels. Start focus on the safe choice. Keep Tab and Shift+Tab inside the modal. Enter must never delete by default. Try “Keep editing” (cancel), Escape and system Back separately on the warning. Each should dismiss only the warning, preserve input and restore focus to the initiating control.
+- Choose “Delete draft” explicitly and verify removal without a second prompt. Reopen after safe return, reload and expiry. Compare contents with the promised lifetime and check that another account cannot see the draft.
 
 ### Inspect controls while they are open
 
