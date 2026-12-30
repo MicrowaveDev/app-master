@@ -1,7 +1,7 @@
 import React, { useEffect, useLayoutEffect, useRef, useState } from 'react'
-import { Comparison, DesignBar } from './design.jsx'
+import { Comparison, DesignBar, Recovery } from './design.jsx'
 import {
-  applyDesign, choiceKey, chosen, designFile, invalidateDesign, link, phases,
+  applyDesign, choiceKey, chosen, designFile, invalidateDesign, link, phases, historyGroups, resolve, versions, versionDate,
   readDecisions, readDesign, readLink, recordChoice, scope, selection, validateDesign,
 } from './design.js'
 import { screenIndex, screenFilters, stepScreen } from './review.js'
@@ -101,6 +101,7 @@ function Shell({
   const storageKey = config ? 'review-studio.design.' + JSON.stringify([project, baseKey, revision]) : baseKey
   const [values, setValues] = useState({})
   const [comparison, setComparison] = useState()
+  const [unavailable, setUnavailable] = useState(false)
   const [warning, warn] = useState('')
   const opener = useRef()
   const reviewNext = useRef()
@@ -234,12 +235,19 @@ function Shell({
         return
       }
       const next = readLink(location.href, config, id)
-      if (applyDesign(win(), config, id, next.values)) {
+      if (!next.unavailable && applyDesign(win(), config, id, next.values)) {
+        setUnavailable(false)
         setValues(next.values)
         setComparison(next.comparison)
+      } else if (next.unavailable || Object.values(selection(config, id, next.values)).some(v => v.includes('@'))) {
+        setValues(next.values)
+        setUnavailable(true)
+        setComparison(undefined)
       } else writeURL(values, comparison)
     }
-    const escape = e => { if (comparison && e.key === 'Escape') leave() }
+    const escape = e => {
+      if (comparison && !e.defaultPrevented && e.key === 'Escape' && !e.target.closest?.('.am-picker')) leave()
+    }
     window.addEventListener('popstate', restore)
     window.addEventListener('keydown', escape)
     return () => {
@@ -389,7 +397,14 @@ function Shell({
           const restored = readLink(location.href, config, k)
           next = restored.values
           let spec = same ? restored.comparison : undefined
-          if (!applyDesign(win(), config, k, next)) {
+          setUnavailable(false)
+          if ((same && restored.unavailable) || !applyDesign(win(), config, k, next)) {
+            if ((same && restored.unavailable) || Object.values(selection(config, k, next)).some(value => value.includes('@'))) {
+              setValues(next)
+              setComparison(undefined)
+              setUnavailable(true)
+              return
+            }
             next = Object.fromEntries(config.groups.map(g => [g.id, g.baseline]))
             spec = undefined
             warn('Вариант недоступен. Используется исходный макет.')
@@ -584,7 +599,15 @@ function Shell({
   }
   return (
     <div className="am-studio">
-      <header inert={i < 0 || !!comparison}>
+      {unavailable && <Recovery key={id} config={config} values={values} screen={id} retry={next => {
+        if (!applyDesign(win(),config,id,next)) return false
+        setValues(next)
+        setUnavailable(false)
+        warn('')
+        writeURL(next)
+        return true
+      }} />}
+      <header inert={i < 0 || !!comparison || unavailable} style={unavailable ? {display:'none'} : undefined}>
         {picking || target ? (
           <>
             <b>{picking ? 'Выберите элемент в макете' : 'Элемент выделен'}</b>
@@ -677,12 +700,12 @@ function Shell({
         )}
       </header>
       {warning && <div role="alert">{warning}</div>}
-      {config && id && !edit && !target && !picking && <div inert={!!comparison}>
+      {config && !unavailable && id && !edit && !target && !picking && <div inert={!!comparison}>
         <DesignBar {...{ config, values, change, compare }} screen={id} />
       </div>}
-      {comparison && <Comparison {...{ config, values, src, srcDoc }} screen={id} spec={comparison} review={reviewOption}
+      {comparison && <Comparison title={titles[id]} {...{ config, values, src, srcDoc }} screen={id} spec={comparison} review={reviewOption}
         update={spec => { setComparison(spec); writeURL(values, spec) }} close={leave} />}
-      <iframe inert={!!comparison} title={title} ref={frame} style={{ width }} />
+      <iframe inert={!!comparison || unavailable} title={title} ref={frame} style={{ width, visibility: unavailable ? "hidden" : undefined }} />
       <dialog
         aria-labelledby="am-studio-heading"
         ref={dialog}
@@ -830,7 +853,7 @@ function Shell({
             <>
               <h3>{titles[id]}</h3>
               {config && <DesignHistory {...{ config, decisions, records, revision }} current={keyFor(id)}
-                download={() => saveFile(JSON.stringify({ project, revision, groups: config.groups,
+                download={() => saveFile(JSON.stringify({ project, revision, groups: historyGroups(config),
                   decisions, feedback: records }, null, 2), 'design-history.json')} />}
               {config && Object.keys(selection(config, id, values)).length > 0 && (
                 <div className="decision">
@@ -989,7 +1012,7 @@ function DesignHistory({ config, decisions, records, revision, current, download
     const [screen, pairs] = JSON.parse(key)
     return [screen, ...pairs.map(([group, option]) => {
       const g = config.groups.find(g => g.id === group)
-      return g.label + ' — ' + g.options.find(o => o.id === option).label
+      return g.label + ' — ' + resolve(g,option).label
     })].join(' · ')
   }
   return <>
@@ -998,7 +1021,12 @@ function DesignHistory({ config, decisions, records, revision, current, download
       <summary>История вариантов · {revision}</summary>
       {config.groups.map(g => <section key={g.id}>
         <h3>{g.label}</h3>
-        {g.options.map(o => <small key={o.id}>{o.label} · {phases.get(o.status)}</small>)}
+        {g.options.map(o => <div key={o.id}>
+          <small>{o.label} · {phases.get(o.status)}</small>
+          {o.versions && versions(o).map(v => <small key={v.id}>
+            {v.id} · {versionDate(v.at)} · {phases.get(v.status)}{!v.snapshot && ' · Снимок недоступен'}
+          </small>)}
+        </div>)}
       </section>)}
       {choices.map(mark => <section key={mark.key}>
         <h3>{chosen(mark, mark.key, revision, records[mark.key]) ? 'Выбран' : 'Выбор не действует'}</h3>

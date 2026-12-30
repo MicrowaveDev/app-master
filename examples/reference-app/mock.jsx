@@ -46,9 +46,19 @@ function Preview({ store, studio, start }) {
 
   useLayoutEffect(() => {
     if (!studio) return
-    window.applyDesign = ({ screen, values, state }) => {
+    const snapshots = new Map([
+      ['v2', 'reader-cover-card'], ['v3', 'reader-cover-wide'], ['v4', 'reader-cover-inline'],
+    ])
+    window.applyDesignVersion = request => {
+      const book = request.versions.book
+      if (request.values.book !== 'cover' || !book || snapshots.get(book.id) !== book.snapshot) return false
+      return apply(request, book.snapshot)
+    }
+    window.applyDesign = request => apply(request, '')
+    function apply({ screen, values, state }, snapshot) {
       if (screen !== scene || (state && (scene !== 'edit' || !['open', 'selected', 'recovery'].includes(state))))
         return false
+      document.body.dataset.snapshot = snapshot
       document.body.dataset.book = values.book
       document.body.dataset.actions = values.actions || ''
       const input = document.getElementById('page')
@@ -67,6 +77,7 @@ function Preview({ store, studio, start }) {
     studio.networkChanged(network.mode)
     studio.scene(scene)
     return () => {
+      delete window.applyDesignVersion
       delete window.applyDesign
       delete window.jump
       delete window.selectNetwork

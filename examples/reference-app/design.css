@@ -8,3 +8,15 @@
   column-gap: .5rem;
 }
 .reference-mock[data-actions=row] .reader form > :not(button) { grid-column: 1 / -1; }
+/* Retained layouts for the same synthetic book, form and input state. */
+.reference-mock[data-snapshot=reader-cover-wide] .reader section {
+  flex-direction:column; text-align:center; gap: .75rem; margin:1.25rem 0;
+}
+.reference-mock[data-snapshot=reader-cover-wide] .reader .cover {
+  flex:none; width:100%; aspect-ratio:3.5; border-radius:12px;
+}
+.reference-mock[data-snapshot=reader-cover-wide] .reader .cover i { display:none }
+.reference-mock[data-snapshot=reader-cover-card] .reader section {
+  border-radius:1rem; padding:1rem; background:#ddece3; margin:1rem 0; align-items:start;
+}
+.reference-mock[data-snapshot=reader-cover-card] .reader .cover { flex-basis:20%; }

@@ -36,7 +36,7 @@ npm run build
 npm run preview
 ```
 
-Each browser command starts and closes its own loopback Vite server. `npm test` exercises both standalone routes at 320×800 and 1024×800, compares screenshots in memory for book, form and success, and checks validation, retry, cancellation, reset, persistence and storage failure. `npm run test:studio` also verifies the iframe deep link, save and hash navigation. The production build includes all three entries. The Studio checks and production build require the integrated root exports for `./studio` and `./studio.css`.
+Each browser command starts and closes its own loopback Vite server. `npm test` exercises both standalone routes at 320×800, 390×800 and 1024×800, compares screenshots in memory for book, form and success, and checks validation, retry, cancellation, reset, persistence and storage failure. `npm run test:studio` also verifies the iframe deep link, save and hash navigation. The production build includes all three entries. The Studio checks and production build require the integrated root exports for `./studio` and `./studio.css`.
 
 After building, run `node review-check.mjs` to exercise local decisions on a
 disposable synthetic project. Use `npm run preview` to review the immutable
@@ -60,3 +60,26 @@ reader. Return to the primary task to annotate an alternative. The comparison
 uses fresh bookmarks. The input state focuses the field, the selected state
 enters 140 and the recovery state submits 313. Use `npm run test:studio` for
 the live comparison, history navigation, sibling isolation and cleanup checks.
+
+## Version comparison
+
+Use `/?versions&filters&am.compare=book,cover@v4,cover@v3&am.state=selected#edit`
+to compare the inline and wide covers of the same book with page 140 entered.
+The toolbar picker changes the comparison set. The clock on either panel
+opens that alternative’s version history without changing the product.
+Expand the archive to compare v2 (a card) or inspect the unavailable v1.
+Open notes on a panel to review that version in the primary task.
+A bad primary link such as `/?versions&am.v.book=cover@missing#edit` offers
+explicit recovery so a different version cannot be mistaken for the request.
+
+The adapter retains three deterministic layouts in `mock.jsx` and `design.css`.
+They share the same synthetic reader state. `?design` remains the unversioned
+example and `/?filters#edit` omits design controls. The app entry has no
+snapshot adapter, Studio metadata or feedback. Only the Studio entry enables
+review controls.
+
+After `npm run build`, run `node versions.mjs` for production Chromium checks
+at 320×568, 390×844 and 1366×840. Set `AM_CAPTURE` to an output path prefix
+to save paired views, picker and archive. The test verifies independent
+drafts, exact inner widths, focus recovery, exports, stale imports, missing
+references and a host rejecting the default. It issues no owner decisions.

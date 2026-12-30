@@ -1,32 +1,75 @@
 import React, { useEffect, useLayoutEffect, useRef, useState } from 'react'
-import { applicable, applyDesign, live, phases, sizes } from './design.js'
+import { applicable, applyDesign, live, phases, sizes, pin, resolve, versions, versionDate } from './design.js'
+
+function initialPair(group, current) {
+  const available = choices(group).filter(o => o.available && o.status !== 'archived')
+  const candidates = [group.baseline, current || group.baseline,
+    ...live(group).map(o => o.id), ...available.map(o => o.id)]
+  return [...new Set(candidates.map(id => pin(group,id)))].slice(0,2)
+}
 
 export function DesignBar({ config, screen, values, change, compare }) {
-  const groups = applicable(config.groups, screen).filter(g => live(g).length > 1)
+  const groups = applicable(config.groups, screen).filter(g => live(g).length > 1 || g.options.some(o => o.versions))
   if (!groups.length) return null
   return <div className="am-tools">
     {groups.map(g => <div key={g.id}>
       <label>{g.label}
-        <select data-testid={'design-' + g.id} value={values[g.id] ?? g.baseline}
+        <select data-testid={'design-' + g.id} value={pin(g, values[g.id] ?? g.baseline)}
           onChange={e => change({ ...values, [g.id]: e.target.value })}>
-          {live(g).map(o => <option key={o.id} value={o.id}>{o.label} · {phases.get(o.status)}</option>)}
+          {choices(g).filter(o => o.status !== 'archived' || o.id === values[g.id]).map(o =>
+            <option key={o.id} value={o.id} disabled={!o.available}>{o.label} · {phases.get(o.status)}</option>)}
         </select>
       </label>
       <button aria-label={'Сравнить · ' + g.label} onClick={() => compare({
-        group: g.id, options: [...new Set([g.baseline, values[g.id] || g.baseline, ...live(g).map(o => o.id)])].slice(0, 2),
+        group: g.id, options: initialPair(g,values[g.id]),
         state: '', width: 0, sync: false,
       })}>Сравнить</button>
     </div>)}
   </div>
 }
 
+
+// Keep recovery independent of the inert primary preview. Let the reviewer
+// replace several unavailable pins before submitting one atomic request.
+export function Recovery({config, screen, values, retry}) {
+  const [draft, setDraft] = useState(values)
+  const [rejected, reject] = useState(false)
+  const groups = applicable(config.groups,screen)
+  function submit(next) { reject(!retry(next)) }
+  return <div className="am-recovery">
+    <strong role="alert">Запрошенный снимок недоступен.</strong>
+    <p>Выберите другую версию или вариант.</p>
+    {groups.map(g => {
+      const current = pin(g,draft[g.id] ?? g.baseline)
+      const rows = choices(g)
+      return <label key={g.id}>{g.label}
+        <select data-testid={'recover-' + g.id} value={current}
+          onChange={e => { reject(false); setDraft({...draft,[g.id]:e.target.value}) }}>
+          {!rows.some(o => o.id === current) && <option disabled value={current}>{current} · Недоступен</option>}
+          {rows.map(o => <option key={o.id} value={o.id} disabled={!o.available}>
+            {o.label} · {o.available ? phases.get(o.status) : 'Снимок недоступен'}
+          </option>)}
+        </select>
+      </label>
+    })}
+    {rejected && <p role="alert">Макет не смог открыть снимок. Попробуйте другой вариант.</p>}
+    <button className="save" onClick={() => submit(draft)}>Открыть выбранное</button>
+    <button onClick={() => submit(Object.fromEntries(config.groups.map(g => [g.id,g.baseline])))}>
+      Открыть исходный макет
+    </button>
+  </div>
+}
+
 // Each preview owns an immediate parent bridge. No sibling can register with
 // the main shell through parent, including during startup or navigation.
-function Sample({ src, srcDoc, screen, config, values, option, state, windows, full, fullscreen, review }) {
+function Sample({ src, srcDoc, screen, config, values, option, state, windows, full, fullscreen, review, history, index }) {
   const outer = useRef()
+  const exit = useRef()
+  exit.current = full ? fullscreen : null
   const [scene, setScene] = useState('')
-  const [failed, fail] = useState(false)
+  const [failed, fail] = useState(!option.available)
   useLayoutEffect(() => {
+    if (!option.available) return
     const host = outer.current.contentWindow
     const doc = host.document
     doc.body.style.margin = '0'
@@ -41,7 +84,7 @@ function Sample({ src, srcDoc, screen, config, values, option, state, windows, f
         setScene('')
         return screen
       },
-      networkChanged() {}, exitEdit() {}, pick() {},
+      networkChanged() {}, exitEdit() { exit.current?.() }, pick() {},
       scene(id) {
         clearTimeout(timeout)
         if ((initial && id !== screen) ||
@@ -65,21 +108,25 @@ function Sample({ src, srcDoc, screen, config, values, option, state, windows, f
   }, [])
   const away = scene && scene !== screen
   return <>
-    {!full && <div className="am-caption">
-      <em>{option.label}</em>
-      <button disabled={failed || scene !== screen} onClick={review}>Правки и выбор</button>
-      <button aria-label={'На весь экран · ' + option.label} onClick={fullscreen}>⛶</button>
-    </div>}
-    {failed ? <p role="alert">Состояние недоступно. Смените его или начните заново.</p>
+    <div className="am-caption">
+      <b>{String(index+1).padStart(2,'0')}</b>
+      <div title={option.label}>{option.label}
+        {option.version && <small>{versionDate(option.version.at)} · {phases.get(option.status)}</small>}
+      </div>
+      {history && <Tool name="history" label={'Версии · ' + option.label} onClick={history} />}
+      <Tool name="note" disabled={failed || scene !== screen} onClick={review} label="Правки и выбор" />
+      <Tool name={full?'back':'focus'} label={full?'← К сравнению':'На весь экран · ' + option.label} onClick={fullscreen} />
+    </div>
+    {failed ? <p role="alert">Снимок или состояние недоступны. Смените вариант или начните заново.</p>
       : away && <small>Другой экран. Для правок вернитесь или нажмите «Заново».</small>}
     <iframe ref={outer} title={option.label} inert={failed} style={{ display: failed ? 'none' : undefined }}
       data-testid={'sample-' + option.id} />
   </>
 }
 
-export function Comparison({ config, screen, values, spec, update, close, review, src, srcDoc }) {
+export function Comparison({ title, config, screen, values, spec, update, close, review, src, srcDoc }) {
   const group = config.groups.find(g => g.id === spec.group)
-  const options = live(group)
+  const options = spec.options.map(id => resolve(group,id))
   const states = applicable(config.states, screen)
   const [full, fullscreen] = useState('')
   const [rejected, reject] = useState(false)
@@ -89,9 +136,26 @@ export function Comparison({ config, screen, values, spec, update, close, review
   const windows = useRef(new Map())
   const back = useRef()
   const patch = fields => update({ ...spec, ...fields })
-  const width = spec.width || Math.min(390, available)
-  const single = available < width * spec.options.length + 8 * (spec.options.length - 1)
-  const shown = full || focus || (single ? spec.options[0] : '')
+  const width = spec.width || Math.min(390, Math.max(1,available - 16))
+  const single = spec.options.length > 1 && available < width * 2 + 56
+  const shown = full || (single ? (spec.options.includes(focus) ? focus : spec.options[0]) : '')
+  const [menu, setMenu] = useState(null)
+  const [notice, tell] = useState('')
+  const picker = useRef()
+  const canvas = useRef()
+  function expand(id) {
+    fullscreen(id)
+    setFocus(id || full)
+    if (!id) requestAnimationFrame(() => {
+      const current = canvas.current?.querySelector('[data-testid="panel-' + CSS.escape(full) + '"]')
+      current?.querySelector('.am-caption button:last-child')?.focus()
+    })
+  }
+  useEffect(() => {
+    if (!notice) return
+    const timeout = setTimeout(() => tell(''), 2600)
+    return () => clearTimeout(timeout)
+  }, [notice])
   useLayoutEffect(() => {
     back.current.focus()
     const measure = () => resize(innerWidth)
@@ -115,52 +179,151 @@ export function Comparison({ config, screen, values, spec, update, close, review
     sync()
     return () => cancelAnimationFrame(handle)
   }, [spec.sync])
-  return <div data-full={!!full} className="am-comparison" role="region" aria-label="Сравнение">
-    <div className="am-tools">
-      <button ref={back} onClick={close}>← К макету</button>
-      <strong>{group.label}</strong>
-      {states.length > 0 && <select aria-label="Состояние" value={spec.state}
-        onChange={e => patch({ state: e.target.value })}>
-        <option value="">Начало</option>
-        {states.map(s => <option key={s.id} value={s.id}>{s.label}</option>)}
-      </select>}
-      <select aria-label="Ширина" value={spec.width} onChange={e => patch({ width: Number(e.target.value) })}>
-        {sizes.map(n => <option key={n} value={n}>{n ? n + ' px' : 'Авто'}</option>)}
-      </select>
-      <label><input type="checkbox" checked={spec.sync} onChange={e => patch({ sync: e.target.checked })} />Прокрутка вместе</label>
-      <button onClick={() => restart(reset + 1)}>Заново</button>
-      <button onClick={async () => {
-        try { await navigator.clipboard.writeText(location.href) }
+  return <div onKeyDown={e => {
+    if (e.key === 'Escape' && full && !menu) { e.preventDefault(); expand('') }
+  }} data-versioned={options.some(o => o.version)} data-full={!!full} className="am-comparison" role="region" aria-label="Сравнение">
+    <div className="am-toolbar">
+      <Tool name="back" label="← К макету" onClick={close} buttonRef={back} />
+      <strong title={title + ' · ' + group.label}>{title}<span> / {group.label}</span></strong>
+      <Tool name="layers" label="Выбрать варианты" buttonRef={picker} onClick={() => setMenu({})}>
+        Варианты <b>{options.length}</b><Glyph name="down" />
+      </Tool>
+      <Tool name="settings" label="Настройки вида" onClick={() => setMenu({settings:true})}>
+        <span>{spec.width ? spec.width + ' px' : 'Авто'}</span>
+      </Tool>
+      <Tool name="reset" label="Заново" onClick={() => { restart(reset + 1); tell('Превью сброшены') }} />
+      <Tool name="link" label="Копировать ссылку" onClick={async () => {
+        try { await navigator.clipboard.writeText(location.href); tell('Ссылка скопирована') }
         catch { prompt('Ссылка на сравнение', location.href) }
-      }}>Копировать ссылку</button>
+      }}><span>Ссылка</span></Tool>
     </div>
-    <div className="am-tools">
-      {options.map(o => {
-        const on = spec.options.includes(o.id)
-        return <div key={o.id}>
-          {options.length > 2 && <input type="checkbox" aria-label={'В сравнении · ' + o.label}
-            checked={on} disabled={on && spec.options.length === 2}
-            onChange={() => {
-              if (focus === o.id) setFocus('')
-              patch({ options: on ? spec.options.filter(id => id !== o.id) : [...spec.options, o.id] })
-            }} />}
-          <button disabled={!on} aria-pressed={shown === o.id} onClick={() => setFocus(o.id)}>{o.label}</button>
-        </div>
-      })}
-      {!single && <button aria-pressed={!focus} onClick={() => setFocus('')}>Рядом</button>}
-    </div>
-    {full && <button onClick={() => fullscreen('')}>← К сравнению</button>}
+    {menu && <Picker {...{ menu, group, states, spec }} left={picker.current.getBoundingClientRect().left}
+      close={() => setMenu(null)} apply={fields => {
+        if (!menu.settings) {
+          fullscreen('')
+          reject(false)
+          if (menu.base) setFocus(fields.options[0])
+          requestAnimationFrame(() => picker.current?.focus())
+        }
+        patch(fields)
+        setMenu(null)
+      }} />}
+    {shown && options.length > 1 && <div className="am-switch">
+      <Tool name="back" label="Предыдущий вариант" onClick={() => move(-1)} />
+      <select aria-label="Активный вариант" value={shown} onChange={e => choose(e.target.value)}>
+        {options.map((o,i) => <option key={o.id} value={o.id}>{i+1} из {options.length} · {o.label}</option>)}
+      </select>
+      <Tool name="next" label="Следующий вариант" onClick={() => move(1)} />
+    </div>}
+    {notice && <div role="status">{notice}</div>}
     {rejected && <div role="alert">Макет отклонил вариант. Выберите другой.</div>}
-    <div className="am-samples">
-      {spec.options.map(id => {
-        const option = options.find(o => o.id === id)
+    <div ref={canvas} className="am-samples" style={{paddingInline: width + 16 > available ? 0 : 8}}>
+      {options.map((option,index) => {
+        const {id,base} = option
         return <section key={id} data-testid={'panel-' + id} style={{ width }} data-hidden={!!shown && shown !== id}>
-          <Sample key={JSON.stringify([spec.state, reset])}
-            {...{ src, srcDoc, screen, config, option, windows, full }} state={spec.state}
-            review={() => reject(!review(id))} fullscreen={() => fullscreen(id)}
+          <Sample key={JSON.stringify([spec.state, reset, screen, values])}
+            {...{ src, srcDoc, screen, config, option, windows, full, index }} state={spec.state}
+            history={option.version && (() => setMenu({ base }))}
+            review={() => reject(!review(id))} fullscreen={() => expand(full ? '' : id)}
             values={{ ...values, [group.id]: id }} />
         </section>
       })}
     </div>
   </div>
+  function choose(id) {
+    setFocus(id)
+    if (full) fullscreen(id)
+  }
+  function move(delta) {
+    choose(spec.options[(spec.options.indexOf(shown)+delta+options.length)%options.length])
+  }
+}
+
+const paths = {
+  layers:'M2 7l10-5 10 5-10 5zM2 12l10 5 10-5M2 17l10 5 10-5',
+  down:'M6 9l6 6 6-6', back:'M15 5l-7 7 7 7', next:'M9 5l7 7-7 7',
+  settings:'M3 7h3m5 0h10M3 17h10m5 0h3M6 5h5v4H6zM13 15h5v4h-5z',
+  reset:'M4 10a8 8 0 1 1 1 7M4 4v6h6',
+  link:'M10 14l4-4M9 8l4-4a5 5 0 0 1 7 7l-4 4M15 16l-4 4a5 5 0 0 1-7-7l4-4',
+  focus:'M9 3H3v6m12-6h6v6M3 15v6h6m12-6v6h-6',
+  note:'M4 4h16v13H9l-5 4zM8 9h8m-8 4h5',
+  history:'M3 10a9 9 0 1 1 1 7M3 4v6h6M12 7v5l4 2',
+  close:'M6 6l12 12M18 6L6 18', search:'M16 16l5 5M18 10a8 8 0 1 1-16 0 8 8 0 1 1 16 0',
+}
+function Glyph({name}) {
+  return <svg aria-hidden="true" width="18" height="18" viewBox="0 0 24 24" fill="none"
+    stroke="currentColor" strokeWidth="1.75" strokeLinecap="round" strokeLinejoin="round"><path d={paths[name]} /></svg>
+}
+function Tool({name,label,buttonRef,children,...props}) {
+  return <button ref={buttonRef} aria-label={label} title={label} {...props}><Glyph name={name}/>{children}</button>
+}
+function choices(group) {
+  return group.options.flatMap(o => o.versions
+    ? versions(o).map(v => resolve(group,o.id + '@' + v.id)) : [resolve(group,o.id)])
+}
+function Picker({ menu, group, states, spec, left, close, apply }) {
+  const ref = useRef()
+  const [draft, setDraft] = useState(() => menu.base
+    ? {...spec,options:spec.options.filter(id => resolve(group,id).base === menu.base)} : spec)
+  const [query, search] = useState('')
+  const [archive, showArchive] = useState(() => draft.options.some(id => resolve(group,id).status === 'archived'))
+  const { settings, base } = menu
+  const rows = choices(group)
+  const title = settings ? 'Настройки вида' : base ? 'Версии · ' + group.options.find(o => o.id === base).label : 'Для просмотра'
+  const filtered = rows.filter(o => (!base || o.base === base) && o.label.toLowerCase().includes(query.trim().toLowerCase()))
+  const visible = filtered.filter(o => o.status !== 'archived')
+  const archived = filtered.filter(o => o.status === 'archived')
+  const selected = draft.options.filter(id => rows.some(o => o.id === id && o.available))
+  useLayoutEffect(() => {
+    const node = ref.current
+    const opener = document.activeElement
+    node.showModal()
+    node.querySelector('input,select')?.focus()
+    return () => { node.close(); opener?.focus() }
+  }, [])
+  function row(o) {
+    const on = selected.includes(o.id)
+    return <label className="am-row" key={o.id}>
+      <input type="checkbox" aria-label={'В сравнении · ' + o.label} checked={on} disabled={!o.available}
+        onChange={() => setDraft({...draft,options:on ? selected.filter(id => id !== o.id) : [...selected,o.id]})} />
+      <div>{o.label}{o.version && <small>{versionDate(o.version.at)}</small>}
+        {!o.available && <small>Снимок недоступен</small>}
+      </div>
+      <small>{phases.get(o.status)}</small>
+    </label>
+  }
+  return <dialog ref={ref} className="am-picker" aria-label={title} style={{left:Math.max(8,Math.min(innerWidth-372,left))}}
+    onCancel={close} onClick={e => { if (e.target === ref.current) close() }}>
+    <div className="am-sheet">
+      <div className="between"><strong>{title}</strong><Tool label="Закрыть" name="close" onClick={close}/></div>
+      {settings ? <>
+        {!!states.length && <label>Состояние<select aria-label="Состояние" value={draft.state}
+          onChange={e => setDraft({...draft,state:e.target.value})}>
+          <option value="">Начало</option>
+          {states.map(s => <option key={s.id} value={s.id}>{s.label}</option>)}
+        </select></label>}
+        <label>Ширина<select aria-label="Ширина" value={draft.width} onChange={e => setDraft({...draft,width:Number(e.target.value)})}>
+          {sizes.map(n => <option key={n} value={n}>{n ? n + ' px' : 'Авто'}</option>)}
+        </select></label>
+        <label><input type="checkbox" checked={draft.sync} onChange={e => setDraft({...draft,sync:e.target.checked})}/>Прокрутка вместе</label>
+      </> : <>
+        <label className="am-search"><Glyph name="search"/><input type="search" aria-label="Поиск вариантов"
+          placeholder="Поиск вариантов" value={query} onChange={e => search(e.target.value)}/></label>
+        <div className="am-results">
+          {visible.map(row)}
+          {!!archived.length && <details open={archive || !!query} onToggle={e => { if (!query) showArchive(e.currentTarget.open) }}>
+            <summary>Архив · {archived.length}</summary>{archived.map(row)}
+          </details>}
+          {!filtered.length && <p>Нет совпадений</p>}
+        </div>
+      </>}
+      <div className="between">
+        <button onClick={close}>Отмена</button>
+        <button className="am-apply" disabled={!settings && !selected.length}
+          onClick={() => apply(settings ? draft : {options:selected})}>
+          {settings ? 'Применить' : selected.length ? 'Показать · ' + selected.length : 'Выберите вариант'}
+        </button>
+      </div>
+    </div>
+  </dialog>
 }

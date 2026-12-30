@@ -85,3 +85,9 @@ After verification mark the shipped option implemented, update the baseline
 and archive retired options. Preserve evidence and migrate old links before
 removing experimental render paths, styles, flags, fixtures and tests.
 Recheck defaults, role visibility and the standalone build after removal.
+
+For retained iterations use the [version catalog](../README.md#retained-design-versions).
+Keep the option ID stable, pin an immutable version for each rendering and
+retain its host fixture. Check a current pair, an archived version, missing
+snapshot recovery and the same link after reload. Verify feedback isolation
+and the built app boundary. Never infer sign-off from a lifecycle label.

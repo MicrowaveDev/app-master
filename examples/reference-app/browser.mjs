@@ -11,7 +11,7 @@ try {
   const baseURL = server.resolvedUrls.local[0]
   browser = await chromium.launch({ args: ['--disable-partial-raster', '--num-raster-threads=1'] })
   console.log('Chromium', browser.version())
-  for (const width of [320, 1024]) {
+  for (const width of [320, 390, 1024]) {
     const page = await browser.newPage({ baseURL, viewport: { width, height: 800 } })
     page.setDefaultTimeout(10000)
     page.on('pageerror', e => errors.push(e.message))

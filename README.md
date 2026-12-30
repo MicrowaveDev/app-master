@@ -312,8 +312,8 @@ const designVariants = {
 - IDs use letters A–Z, digits, hyphens and underscores. Keep IDs and labels
   unique among peers. Supply a live baseline and a status for each option
   (`current`, `proposed`, `chosen`, `implemented` or `archived`). Archived
-  options remain in history and cannot be selected. A group with one live
-  option has no switcher. Lifecycle metadata comes from the caller.
+  options with no version catalog remain in history only. A single live
+  option needs no switcher unless version history is available. Lifecycle metadata comes from the caller.
 - Omit `screens` for global groups or list registered IDs in a flow or role.
   `component` documents the control the adapter changes on these screens.
   Studio retains other groups while switching, projecting only applicable
@@ -338,10 +338,12 @@ const designVariants = {
   data. Same-origin frames share browser storage and are not security
   boundaries. Named states seed fresh comparisons only, with an empty string
   for ordinary starts and later navigation. Reset recreates samples. An
-  adapter refusal makes the affected sample unavailable. Compare two or more
-  options in one group. Focus one on narrow displays, expand it within Studio
+  adapter refusal makes the affected sample unavailable. Use «Варианты» to
+  search, preview one or compare several options in a single group. Cancel
+  or Escape discards the draft selection. «Настройки вида» controls width,
+  named state and scroll sync. Focus one on narrow displays, expand it within Studio
   or scroll horizontally at fixed 320, 390, 768 or 1280 px. Auto uses up to
-  390 px. Scroll sync mirrors vertical window offsets, excluding nested lists.
+  390 px with room for canvas margins. Scroll sync mirrors vertical window offsets, excluding nested lists.
 - «Правки и выбор» applies that panel's option to the original task and opens
   notes. It requires the starting scene. Reproduce any desired element state
   in that task before commenting. Private interactions stay in each sample.
@@ -358,3 +360,56 @@ const designVariants = {
   untouched. Export the current revision's history separately before updating.
   It includes lifecycle metadata, feedback, choice events and latest screen
   marks. History is evidence only and cannot be imported as authority.
+
+### Retained design versions
+
+An option may supply a static version catalog and explicit default. Keep the
+option ID stable and the version ID immutable within that option. Changing a
+rendering, fixture or snapshot binding requires a new version ID. Rebuild
+with a new Studio revision for any changed code or metadata. The host owns
+retention and the complete rendering implementation, including compatible
+states. Studio neither stores nor fetches snapshot content.
+
+```js
+const option = {
+  id: 'cover', label: 'Обложка', status: 'current', defaultVersion: 'v4',
+  versions: [
+    { id: 'v4', at: '2026-12-01T10:15:00Z', status: 'current', snapshot: 'reader-cover-inline' },
+    { id: 'v3', at: '2026-11-18T16:30:00+01:00', status: 'proposed', snapshot: 'reader-cover-wide' },
+    { id: 'v1', status: 'archived' },
+  ],
+}
+```
+
+- Use the same ID alphabet and lifecycle statuses as options. An active option
+  requires a non-archived default. Supply an ISO calendar date and time with
+  UTC or an explicit offset in `at`, or omit it when unknown. This is the
+  version timestamp, independent of the build revision and decision event.
+  Studio shows local dates and times, newest first within each option,
+  breaking ties by ID and placing undated entries last. Expand «Архив» to
+  inspect retained versions. A missing snapshot reference marks a version
+  unavailable. Include public metadata only and use opaque string references.
+- Install synchronous `window.applyDesignVersion(request)` before registration.
+  It receives the usual screen, stable option IDs in `values`, comparison
+  flag and state, plus e.g. `versions: { book: { id: 'v3', snapshot: 'reader-cover-wide' } }`.
+  Validate **every** binding and state before mutation. Render the exact retained
+  view and return true, or reject atomically. Requests with no versioned
+  options still call `applyDesign`. A missing version, reference, adapter or
+  rejection must never silently select the latest rendering. The failed
+  panel cannot accept feedback. On a rejected primary snapshot select another
+  combination explicitly. See the [working adapter](examples/reference-app/mock.jsx).
+- Open a panel’s clock button to restrict selection to versions of that
+  alternative. The toolbar picker covers the whole group. Old bare IDs
+  resolve to the default. Studio pins versioned options as `option@version`
+  in both `am.v.GROUP` and `am.compare`. A single preview uses `am.single=1`.
+  Example: `/?versions&am.compare=book,cover@v4,cover@v3&am.state=selected#edit`.
+  URLs never carry snapshot references. Serve the matching immutable build
+  for links to retired versions.
+- The same pinned IDs scope feedback keys, design choices and screen marks.
+  Neither switching versions nor changing defaults transfers approval.
+  Export before retiring a build. History includes public version metadata,
+  declared availability, scoped feedback and decision records. It excludes
+  host references and arbitrary host fields. Only the feedback file can be
+  restored. Unknown, unpinned or removed version keys in a versioned catalog
+  and wrong revisions fail validation. Legacy configurations retain the old
+  key format. Use a distinct storage key for independent catalogs on one build.

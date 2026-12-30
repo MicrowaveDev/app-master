@@ -12,14 +12,14 @@ function check(ok) {
 function distinct(values) {
   check(Array.isArray(values) && values.length && new Set(values).size === values.length)
 }
-function entries(items) {
+function entries(items, labels = true) {
   check(Array.isArray(items))
   distinct(items.map(item => item.id))
-  distinct(items.map(item => item.label))
+  if (labels) distinct(items.map(item => item.label))
   for (const { id, label } of items) {
     check(typeof id === 'string' && /^[a-zA-Z0-9_-]+$/.test(id) &&
       !['__proto__', 'prototype', 'constructor'].includes(id))
-    check(typeof label === 'string' && label.trim())
+    if (labels) check(typeof label === 'string' && label.trim())
   }
 }
 function screens(item, ids) {
@@ -34,7 +34,27 @@ export function validateDesign({ groups, states, initial }, ids) {
     screens(group, ids)
     if (group.component !== undefined) check(typeof group.component === 'string' && group.component.trim())
     entries(group.options)
-    for (const option of group.options) check(phases.has(option.status))
+    for (const option of group.options) {
+      check(phases.has(option.status))
+      if (option.versions === undefined) {
+        check(option.defaultVersion === undefined)
+        continue
+      }
+      entries(option.versions, false)
+      for (const version of option.versions) {
+        check(phases.has(version.status))
+        if (version.at != null) {
+          check(typeof version.at === 'string' &&
+            /^\d{4}-\d{2}-\d{2}T(?:[01]\d|2[0-3]):[0-5]\d(?::[0-5]\d(?:\.\d{1,3})?)?(?:Z|[+-]\d{2}:\d{2})$/.test(version.at) &&
+            Number.isFinite(Date.parse(version.at)) &&
+            new Date(version.at.slice(0,10)).toISOString().slice(0,10) === version.at.slice(0,10))
+        }
+        if (version.snapshot != null)
+          check(typeof version.snapshot === 'string' && version.snapshot.trim())
+      }
+      check(option.versions.some(v => v.id === option.defaultVersion &&
+        (option.status === 'archived' || v.status !== 'archived')))
+    }
     check(live(group).length >= 1 && live(group).some(o => o.id === group.baseline))
   }
   if (initial !== undefined) {
@@ -49,9 +69,36 @@ export function validateDesign({ groups, states, initial }, ids) {
 }
 export const live = group => group.options.filter(o => o.status !== 'archived')
 export const applicable = (items = [], screen) => items.filter(g => !g.screens || g.screens.includes(screen))
+// Only Studio uses compound IDs. Product adapters still receive stable option IDs.
+export function pin(group, value) {
+  const option = group.options.find(o => o.id === value)
+  return option?.versions ? value + '@' + option.defaultVersion : value
+}
+export function versions(option) {
+  return [...option.versions].sort((a,b) =>
+    (b.at ? Date.parse(b.at) : -Infinity) - (a.at ? Date.parse(a.at) : -Infinity) ||
+    (a.id < b.id ? -1 : a.id > b.id ? 1 : 0))
+}
+export function versionDate(at, locale, timeZone) {
+  return at ? new Intl.DateTimeFormat(locale, {
+    dateStyle: 'medium', timeStyle: 'short', timeZone,
+  }).format(new Date(at)) : 'Дата неизвестна'
+}
+export function resolve(group, value) {
+  const id = pin(group, value)
+  const [base, tag] = id.split('@')
+  const option = group.options.find(o => o.id === base)
+  const version = option?.versions?.find(v => v.id === tag)
+  const label = (option?.label ?? base) + (tag ? ' · ' + tag : '')
+  const status = option?.status === 'archived' ? 'archived' : version?.status ?? option?.status
+  const known = !!option && (tag ? !!version && id === base + '@' + tag : option.status !== 'archived' && !option.versions && id === base)
+  return { id, base, label, version, status, known, available: known && (!tag || !!version.snapshot) }
+}
 export function selection(config, screen, values = {}) {
-  return Object.fromEntries(applicable(config.groups, screen).map(g =>
-    [g.id, live(g).some(o => o.id === values[g.id]) ? values[g.id] : g.baseline]))
+  return Object.fromEntries(applicable(config.groups, screen).map(g => {
+    const value = values[g.id]
+    return [g.id, pin(g, typeof value === 'string' && (value.includes('@') || live(g).some(o => o.id === value)) ? value : g.baseline)]
+  }))
 }
 export function scope(config, screen, values) {
   if (!config) return screen
@@ -63,11 +110,14 @@ export function link(url, config, values, comparison) {
   const query = next.searchParams
   for (const key of [...query.keys()]) if (key.startsWith('am.')) query.delete(key)
   for (const g of config.groups) {
-    if (values[g.id] && values[g.id] !== (config.initial?.[g.id] ?? g.baseline)) query.set('am.v.' + g.id, values[g.id])
+    const value = pin(g, values[g.id] ?? config.initial?.[g.id] ?? g.baseline)
+    if (value !== (config.initial?.[g.id] ?? g.baseline)) query.set('am.v.' + g.id, value)
   }
   if (comparison) {
     const { group, options, state, width, sync } = comparison
-    query.set('am.compare', [group, ...options].join(','))
+    const item = config.groups.find(g => g.id === group)
+    query.set('am.compare', [group, ...options.map(id => item ? pin(item,id) : id)].join(','))
+    if (options.length === 1) query.set('am.single', '1')
     if (state) query.set('am.state', state)
     if (width) query.set('am.width', width)
     if (sync) query.set('am.sync', '1')
@@ -77,13 +127,19 @@ export function link(url, config, values, comparison) {
 export function readLink(url, config, screen) {
   const query = new URL(url).searchParams
   const values = Object.fromEntries(config.groups.map(g => {
-    const value = query.get('am.v.' + g.id) ?? config.initial?.[g.id]
-    return [g.id, live(g).some(o => o.id === value) ? value : g.baseline]
+    const value = query.get('am.v.' + g.id) ?? (Object.hasOwn(config.initial ?? {},g.id) ? config.initial[g.id] : undefined)
+    return [g.id, pin(g, value?.includes('@') || live(g).some(o => o.id === value) ? value : g.baseline)]
   }))
-  const [group, ...options] = (query.get('am.compare') || '').split(',')
+  const [group, ...tokens] = (query.get('am.compare') || '').split(',')
   const item = applicable(config.groups, screen).find(g => g.id === group)
-  if (!item || options.length < 2 || new Set(options).size !== options.length ||
-    options.some(id => !live(item).some(o => o.id === id))) return { values }
+  const pinned = tokens.some(id => id.includes('@'))
+  if ([...query].some(([key,value]) => key.startsWith('am.v.') && value.includes('@') &&
+    !config.groups.some(g => key === 'am.v.' + g.id))) return { values, unavailable:true }
+  if (!item) return pinned ? { values, unavailable:true } : { values }
+  const options = tokens.map(value => pin(item, value))
+  if (options.length < (query.get('am.single') === '1' ? 1 : 2) || new Set(options).size !== options.length ||
+    options.some(id => !id.includes('@') && !live(item).some(o => o.id === id)))
+    return pinned ? { values, unavailable:true } : { values }
   const state = query.get('am.state')
   const width = Number(query.get('am.width'))
   return { values, comparison: { group, options,
@@ -112,6 +168,8 @@ export function readDesign(text, project, revision, config, ids) {
 function validateKey(key, config, ids) {
   const [screen, pairs] = JSON.parse(key)
   check(ids.includes(screen) && scope(config, screen, Object.fromEntries(pairs)) === key)
+  for (const [group, value] of pairs)
+    check(resolve(config.groups.find(g => g.id === group), value).known)
   return screen
 }
 
@@ -136,7 +194,17 @@ export function readDecisions(raw, config, ids) {
 
 export function applyDesign(win, config, screen, values, comparison = false, state = '') {
   try {
-    return win.applyDesign({ screen, values: selection(config, screen, values), comparison, state }) === true
+    const selected = selection(config, screen, values)
+    const snapshots = {}
+    for (const group of applicable(config.groups, screen)) {
+      const item = resolve(group, selected[group.id])
+      if (!item.available) return false
+      selected[group.id] = item.base
+      if (item.version) snapshots[group.id] = { id: item.version.id, snapshot: item.version.snapshot }
+    }
+    const request = { screen, values: selected, comparison, state }
+    if (Object.keys(snapshots).length) return win.applyDesignVersion({ ...request, versions: snapshots }) === true
+    return win.applyDesign(request) === true
   } catch {
     return false
   }
@@ -168,4 +236,14 @@ export function invalidateDesign(previous, key) {
     if (key === undefined || mark.key === key) result[id] = { ...mark, snapshot: undefined }
   }
   return result
+}
+
+// Whitelist public metadata. Never serialize host references or arbitrary config.
+export function historyGroups(config) {
+  return config.groups.map(({ id, label, baseline, screens, component, options }) => ({
+    id, label, baseline, screens, component, options: options.map(({ id, label, status, defaultVersion, versions }) => ({
+      id, label, status, defaultVersion,
+      versions: versions?.map(({ id, at, status, snapshot }) => ({ id, at, status, available: !!snapshot })),
+    })),
+  }))
 }
