@@ -38,6 +38,8 @@ Trace one task through its data, state owner, service boundary, pending state, r
 
 Let longer content scroll naturally. Give a clear cue when the task continues below the fold. Avoid shrinking text, fields and spacing together to fit everything in the first viewport. Keep the current access setting visibly grouped with Save, even when Save is sticky. [Compare layouts](ui-checks.md#compare-screens-and-states) before keeping a denser version.
 
+**Decide which copy belongs in view.** Read the screen with help closed. Remove instructions the controls already express. Keep the choice, prerequisites, consequences and recovery action beside the decision. Put a short definition in [contextual help](ui-checks.md#inspect-controls-while-they-are-open). Use an expandable section for longer instructions and copyable examples. For example, show required file types before selection, explain why a format is supported on request and let users expand a sample file.
+
 ## 2. Compare two or three compositions
 
 Pick the same few decisive screens for each direction, including the result or recovery. Hold tasks, copy, fixtures, viewport, theme, state and fidelity constant. Vary information order, grouping, navigation or interaction model. Palette swaps do not test a different composition. For a redesign, include the current experience as a baseline and preserve known constraints.

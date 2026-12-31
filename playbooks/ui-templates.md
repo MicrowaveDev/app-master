@@ -91,6 +91,7 @@ Synthetic example for an independent visual pass
 - First-pass marks — attention order, perceived groups, reported audience or rating and the cue used
 - Surface — Studio iframe or standalone, measured product and visible width × height, threshold tested, keyboard state, focus and input length
 - Matched captures — baseline and compact links, scroll offset, measured gain with units, task benefit and readability or interaction costs
+- Copy and help (when relevant) — what stays visible, what moved or was removed, actual mode after reopening, and evidence that help opens and dismisses without changing the choice
 - Scale — selected value and matching label, reviewer reading without color, mismatch or ambiguity
 
 ### Handoff details
