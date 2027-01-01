@@ -1,5 +1,5 @@
 import { mkdir, rmdir, unlink, open } from 'node:fs/promises'
-import { join } from 'node:path'
+import { join, resolve } from 'node:path'
 import { chromium } from 'playwright'
 import sharp from 'sharp'
 import { compareScreens } from '../../compare.js'
@@ -12,6 +12,7 @@ async function decode(png) {
 }
 
 async function save(directory, reference, actual, diff) {
+  directory = resolve(directory)
   const files = { 'reference.png': reference, 'actual.png': actual }
   if (diff) {
     const { data, ...size } = diff

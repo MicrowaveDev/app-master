@@ -2,7 +2,7 @@
 import assert from 'node:assert/strict'
 import { spawnSync, execFile } from 'node:child_process'
 import { createServer } from 'node:http'
-import { mkdtemp, readFile, readdir, rm } from 'node:fs/promises'
+import { mkdir, mkdtemp, readFile, readdir, rm, symlink } from 'node:fs/promises'
 import { promisify } from 'node:util'
 
 import { tmpdir } from 'node:os'
@@ -61,6 +61,8 @@ try {
   assert.deepEqual(await readdir(scratch), [])
   const directory = join(scratch, 'selected')
   const args = ['--demo', 'regression', '--pair', 'read@390x844', '--export', directory]
+  await run([...args.slice(0, -1), '--review'], 2)
+  await run([...args.slice(0, -1), '-x'], 2)
   const { results } = await run(args, 1)
   assert.equal(results.length, 1)
   assert.equal(results[0].id, args[3])
@@ -70,6 +72,14 @@ try {
   assert.equal((await run([...args.slice(0, 1), 'match', ...args.slice(2)], 2)).reason, 'destination-exists')
   assert.deepEqual(await readFile(join(directory, 'actual.png')), actual)
   assert.equal((await comparePair(reference, Buffer.from('broken'))).reason, 'invalid-actual')
+  // The lexical destination exists. An OS traversal through the link would
+  // create a different directory and then write into the existing one.
+  await mkdir(join(scratch, 'nested', 'target'), { recursive: true })
+  await symlink(join(scratch, 'nested', 'target'), join(scratch, 'link'))
+  await mkdir(join(scratch, 'existing'))
+  await assert.rejects(comparePair(reference, actual, { directory: scratch + '/link/../existing' }), { code: 'EEXIST' })
+  assert.deepEqual(await readdir(join(scratch, 'existing')), [])
+  assert.deepEqual(await readdir(join(scratch, 'nested')), ['target'])
   const browser = await chromium.launch()
   try {
     const page = await browser.newPage({ offline: true })

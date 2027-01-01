@@ -110,7 +110,7 @@ async function run(args) {
   const [flag, selector, action, directory] = flags
   if (flags.length && (flag !== '--pair' || !pairs.some(pair => pair.id === selector) ||
       !(flags.length === 2 || (action === '--review' && flags.length === 3) ||
-        (action === '--export' && directory && flags.length === 4))))
+        (action === '--export' && directory && !directory.startsWith('-') && flags.length === 4))))
     throw new Error(help)
 
   const browser = await chromium.launch()
