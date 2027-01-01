@@ -1,0 +1,132 @@
+{
+  "title": "Review specification quality",
+  "source": "https://github.com/MicrowaveDev/app-master/issues/15",
+  "scope": "Dedicated instructions for independent review, CLI handoff, workflow and offline tests. No new persisted consumer report or automatic approval.",
+  "stages": [
+    {
+      "kind": "requirements",
+      "owner": "Coordinator",
+      "orchestration": "Compare the request with current behavior. Agree on acceptance criteria. Assign an independent review using the pre-implementation review guide. Show the approved file map and commit it in preReview before coding.",
+      "tasks": [
+        {
+          "refs": [
+            "R1"
+          ],
+          "text": "Preserve behavioral guarantees and decision rationale while removing low-value spec content.",
+          "check": "Reviewer checks critical failures, safe cuts and missing coverage against evidence. Handoff includes the guide and optional added, changed and removed records since a base.",
+          "done": true
+        }
+      ]
+    },
+    {
+      "kind": "implementation",
+      "owner": "Maintainer",
+      "orchestration": "One editor updates the guide, CLI, package and tests. Keep Git read-only and preserve approval semantics.",
+      "tasks": [
+        {
+          "refs": [
+            "R1"
+          ],
+          "text": "Package a standalone guide. Wire the planning and review steps and an offline spec review command.",
+          "check": "Use existing Git snapshot and spec loaders. Keep evidence in existing reviews.",
+          "done": false
+        }
+      ]
+    },
+    {
+      "kind": "verification",
+      "owner": "Coordinator",
+      "orchestration": "Integrate the changes and verify the same revision against the requirements. Return failures to the implementer and rerun checks.",
+      "tasks": [
+        {
+          "refs": [
+            "R1"
+          ],
+          "text": "Exercise the workflow with synthetic specs and an installed archive.",
+          "check": "Check additions, removals, decisions, invalid input and a clean delta. Run npm test and npm pack --dry-run.",
+          "done": false
+        }
+      ]
+    },
+    {
+      "kind": "review",
+      "owner": "subagent",
+      "orchestration": "Give an independent reviewer the post-implementation review guide, the request, plan, and BASE, PLAN, and IMPL SHAs. Check the diff against the requirements and file map. Verify tests and safety. Record postReview and publish the report in the PR.",
+      "tasks": [
+        {
+          "refs": [
+            "R1"
+          ],
+          "text": "Inspect the diff and try an omitted invariant and a redundant criterion.",
+          "check": "Confirm that neither trimming nor structural validation implies approval.",
+          "done": false
+        }
+      ]
+    }
+  ],
+  "preReview": {
+    "base": "018d7015ddd6bbcd167a77cff73d1769613774ef",
+    "verdict": "approved",
+    "files": [
+      {
+        "path": "plans/specification-review.json",
+        "change": "Record R1 and review evidence",
+        "check": "Verify ready and done"
+      },
+      {
+        "path": "playbooks/specification-review.md",
+        "change": "Provide dedicated instructions",
+        "check": "Require concrete regression examples and evidence for safe removal"
+      },
+      {
+        "path": "playbooks/planning.md",
+        "change": "Define handoff and timing",
+        "check": "Cover changed behavior even when specs are unchanged"
+      },
+      {
+        "path": "playbooks/planning-review.md",
+        "change": "Integrate independent review",
+        "check": "Require findings, fixes and repeat review"
+      },
+      {
+        "path": "AGENTS.md",
+        "change": "Route agents to the guide",
+        "check": "Verify relative links"
+      },
+      {
+        "path": "README.md",
+        "change": "Document CLI and limits",
+        "check": "Examples work after package install"
+      },
+      {
+        "path": "planning/cli.js",
+        "change": "Deliver instructions and optional record changes",
+        "check": "Plain and JSON output include guide without automatic approval"
+      },
+      {
+        "path": "planning/git.js",
+        "change": "Compare records at explicit revision and current tree",
+        "check": "Handle absent registry on either side while rejecting malformed input"
+      },
+      {
+        "path": "planning.test.js",
+        "change": "Add synthetic regression coverage",
+        "check": "Test initial registry, removals, decisions, empty delta and invalid base"
+      },
+      {
+        "path": "package.json",
+        "change": "Ship dedicated guide",
+        "check": "Verify installed command outside source checkout"
+      }
+    ],
+    "risks": [
+      "An empty spec diff can hide a missing contract.",
+      "Treating malformed records as absent could conceal regressions."
+    ],
+    "recommendations": [
+      "Require evidence from the original request, behavior, callers and tests even on an empty delta.",
+      "Keep existing snapshot validation strict outside review. Identify the resolved base SHA and working-tree scope in the handoff."
+    ]
+  },
+  "postReview": null
+}
