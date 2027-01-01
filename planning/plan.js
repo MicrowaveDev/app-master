@@ -45,8 +45,9 @@ function reviewHeader(review, at, ...refs) {
   for (const ref of refs) check(typeof ref === 'string' && /^[a-f0-9]{7,40}$/.test(ref), at + ' requires Git SHA')
 }
 function validatePre(pre) {
-  fields(pre, 'base verdict files risks recommendations', 'preReview')
-  reviewHeader(pre, 'preReview', pre.base)
+  fields(pre, 'base verdict files risks recommendations' + (Object.hasOwn(pre, 'prBase') ? ' prBase' : ''), 'preReview')
+  reviewHeader(pre, 'preReview', pre.base, pre.prBase ?? pre.base)
+  if (Object.hasOwn(pre, 'prBase')) check(/^[a-f0-9]{40}$/.test(pre.prBase), 'Expected full prBase')
   const paths = new Set()
   for (const row of list(pre.files, 'preReview.files')) {
     fields(row, 'path change check', 'preReview.files')
@@ -94,9 +95,15 @@ export function validatePlan(input, { complete = false } = {}) {
     if (i === last) check(stage.owner === 'subagent', 'Review owner must be subagent')
     list(stage.tasks, at + '.tasks').forEach((task, j) => {
       const row = at + '.tasks.' + j
-      fields(task, 'refs text check done', row)
-      filled(task.text, row + '.text')
-      filled(task.check, row + '.check')
+      if (i === 0 && Object.hasOwn(task, 'spec')) {
+        fields(task, 'refs spec done', row)
+        filled(task.spec, row)
+        check(/^[a-zA-Z][a-zA-Z0-9_-]*\/[a-z0-9-]+\/R[1-9]\d*$/.test(task.spec), row + ' invalid reference')
+      } else {
+        fields(task, 'refs text check done', row)
+        filled(task.text, row + '.text')
+        filled(task.check, row + '.check')
+      }
       check(typeof task.done === 'boolean' && (!complete || task.done), row + ' requires done' + (complete ? '=true' : ' boolean'))
       for (const ref of list(task.refs, row + '.refs')) {
         if (i === 0) {

@@ -81,10 +81,86 @@ as landed. Later commits do not invalidate that historical check. Without a
 base, reviewed work remains reviewed only while live completion checks pass.
 Squash merges and rebases can lose ancestry. Verify again on preserved history.
 
-Next returns all unblocked items needing work in document order, including
-stale reviews needing attention. Only landed dependencies with all ancestors landed unblock work.
-Parallel returns one greedy subset with unique modules and no shared mapped
-paths. Confirm actual write boundaries before assigning work, especially
-when plans are absent. Search uses case-insensitive substring matching on
-requirement IDs, text, checks, evidence and associated plan and item metadata,
-including mapped paths. A path match returns all requirements for that plan.
+Next lists actions. Use ready for approved implementation or research, parallel
+for a greedy subset with disjoint module IDs and mapped files, review for
+pre-review, post-review and repair, breakdown for epics without children.
+This also narrows parallel on old graphs. Verify real write scope before assignment.
+Stale and requested changes require repair. Only landed dependency chains unblock.
+The status command also shows tracking groups, waiting and completed items.
+Search includes requirement text, checks, evidence, file paths and item metadata,
+including unplanned items and registered records.
+
+## Specification Core
+
+Opt in from the repository root with modules.json. Keep existing module IDs
+(case sensitive, letters first, then letters, numbers, underscores or hyphens).
+Use distinct directories and spec folders. A missing spec folder is fine.
+Discovery only suggests package or default specs directories.
+
+```json
+{"version":1,"modules":[{"id":"catalog","path":"."}]}
+```
+
+In specs/export.json (or override the module's specs directory with a relative
+`specs` field), match the filename to the lowercase slug. Keep IDs stable.
+
+```json
+{"version":1,"id":"export","title":"Export list","status":"accepted","requirements":[
+  {"id":"R1","text":"Write a CSV header","check":"Read the first row","links":["catalog/decisions/D1"]}
+]}
+```
+
+In specs/decisions.json record the rationale, even while a choice is open.
+
+```json
+{"version":1,"decisions":[
+  {"id":"D1","status":"proposed","text":"Use UTF-8","rationale":"Interoperability"}
+]}
+```
+
+Specs and decisions use proposed, accepted, rejected or superseded. Only record
+acceptance with project authority. Preserve old records. For a replacement,
+mark the old decision superseded and use `"supersedes":"catalog/decisions/D1"`
+on its successor. Git preserves prior text. Optional links are prerequisites
+on either row type. Use supersedes for history, never a dependency on a retired
+decision. Commit criteria before approving delivery. Keep drafts off the graph
+and fill spec new placeholders before validation.
+
+```sh
+app-master modules discover
+app-master modules list
+app-master modules validate
+app-master spec new catalog/import
+app-master spec validate
+app-master spec list
+app-master spec search CSV
+app-master spec context catalog/export/R1
+app-master spec impact catalog/decisions/D1
+app-master roadmap context export --base origin/main
+app-master roadmap ready --base origin/main
+app-master roadmap review --base origin/main
+app-master roadmap breakdown --base origin/main
+app-master roadmap diff --base origin/main
+app-master roadmap coverage --base origin/main
+```
+
+Optional item fields are kind (task by default, research or epic), parent
+(an epic ID), issue (string) and refs (full requirement and decision IDs).
+Epics have null plans and no dependencies or parents. Put dependencies on
+leaves. Group metadata is descriptive. Link prerequisites on each affected
+leaf or import them in its plan. Unaccepted references block delivery but
+allow separately reviewed research. For imported criteria replace a first-stage
+task with `{"refs":["R1"],"spec":"catalog/export/R1","done":false}`.
+Keep local R1 for stage coverage and evidence. Use the standard
+planning/plans layout for imports. Context resolves imported requirements
+at the reviewed BASE. Renew pre-review after drift. Keep historical IDs for
+live roadmap refs even if an old plan can resolve from Git.
+
+Run diff and coverage from a clean full-history checkout of the candidate
+head, with the target branch fetched. Coverage requires one linked approved
+report spanning the complete merge-base diff, including docs and deletions.
+For a replacement plan on an existing branch record the full merge base
+as preReview.prBase alongside the new preReview.base. Independently review
+the entire earlier diff before approval. Map the union of both diffs to IMPL
+and explain every deviation. Never reuse approval on a revised contract.
+Coverage checks committed changes and cannot authenticate reviewer identities.

@@ -70,3 +70,8 @@ missing evidence or unexplained change. Require a new review after fixes.
 
 Use one evidence entry per requirement. Include only exact mismatched paths
 in deviations and omit it when none exist. The coordinator records the report.
+
+For referenced criteria compare the resolved task context to the requested
+behavior at BASE. Review linked decisions and dependencies. For renewed scope
+inspect both prBase and BASE diffs, including earlier changes to the same paths.
+Recheck the whole PR after fixes and run roadmap coverage after the report.

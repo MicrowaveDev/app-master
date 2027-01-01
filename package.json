@@ -13,6 +13,7 @@
     "./studio.css": "./studio.css",
     "./compare": "./compare.js",
     "./text-review": "./text-review.js",
+    "./specification": "./planning/specification.js",
     "./planning": "./planning/index.js"
   },
   "files": [
@@ -31,6 +32,7 @@
     "design.jsx",
     "text-review.js",
     "planning/cli.js",
+    "planning/specification.js",
     "planning/ui.js",
     "planning/git.js",
     "planning/index.js",

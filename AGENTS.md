@@ -28,3 +28,9 @@ Preserve empty IDs, numeric zero, status and disabled rows. Check both
 opening directions, keyboard and touch, and Escape inside the parent dialog.
 The Studio rule excludes product controls, multi-selection and historical
 studies. Run npm test and the reference-app Studio and production checks.
+
+For planning work follow playbooks/planning.md and planning-review.md.
+Discover modules, validate specs and inspect impact before changing criteria.
+Read roadmap context and verify ready against the target base before coding.
+Preserve decisions and independent reviews. Check the entire candidate diff
+and coverage with full history. Never infer acceptance from a plan.

@@ -521,3 +521,15 @@ project, resolved base and items. `nextItems` and `parallelItems` accept the
 same arguments and return item arrays. `searchRequirements(query, file?)`
 returns matching requirements from a roadmap or standalone plan. Roadmap paths
 default to planning/roadmap.json.
+
+### Specification Core and delivery checks
+
+See [registry examples and CLI workflow](playbooks/planning.md#specification-core).
+The `/specification` and `/planning` exports include `listModules(root?)`,
+`discoverModules(root?)`, `createSpec("module/slug", root?)` and
+`loadSpecifications(root?)`. Pass the resulting Map to `context(records, ref)`
+or `searchSpecifications(records, query)`. The planning API adds
+`impact(ref, file?)`, `taskContext(id, file?, options?)`, `checkReady(target)`,
+`diffBase(base, cwd?)` and `checkCoverage(file, {base})`.
+Use `readyItems`, `reviewItems` and `breakdownItems` with the same arguments
+as `nextItems`. Parallel now selects execution-ready leaves only.

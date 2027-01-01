@@ -155,6 +155,12 @@ function history(t, report = true, corrupt) {
   write("planning/roadmap.json", JSON.stringify(graph()));
   git("add", "old.js", "planning/roadmap.json");
   git("commit", "-qm", "base");
+  const original = git("rev-parse", "HEAD");
+  if (corrupt === 'carry' || corrupt === 'renew') {
+    write('code.js', 'earlier change')
+    git('add', 'code.js')
+    git('commit','-qm','earlier')
+  }
   const base = git("rev-parse", "HEAD");
   if (["early", "late", "reverted"].includes(corrupt)) {
     commit();
@@ -171,6 +177,7 @@ function history(t, report = true, corrupt) {
   if (report) {
     plan.preReview = preReview(base);
   }
+  if (corrupt === 'renew') plan.preReview.prBase = original
   const approved = commit("PLAN");
   if (!report) {
     plan.preReview = preReview(base);
@@ -189,7 +196,7 @@ function history(t, report = true, corrupt) {
   };
   commit();
   const fail = (reason) => assert.match(run("done", file, 1), reason);
-  return { run, write, plan, commit, fail, cwd, git };
+  return { run, write, plan, commit, fail, cwd, git, original };
 }
 
 test("done checks commit ancestry and rejects a missing report", (t) => {
@@ -299,6 +306,11 @@ test('JSON CLI resolves relative links, filters dependencies and avoids overlapp
   save()
   const directory = path.dirname(file)
   const cwd = path.resolve(directory, '../..')
+  const git = (...args) => execFileSync('git', args, { cwd, encoding: 'utf8' }).trim()
+  git('init','-q')
+  git('-c','user.name=Test','-c','user.email=test@example.test','commit','--no-gpg-sign','--allow-empty','-qm','base')
+  plan.preReview.base = git('rev-parse','HEAD')
+  save()
   const data = graph()
   function cliJson(...args) {
     return JSON.parse(execFileSync(process.execPath, [cli, ...args, '--json'], {cwd, encoding:'utf8'}))
@@ -307,7 +319,7 @@ test('JSON CLI resolves relative links, filters dependencies and avoids overlapp
   write()
   assert.equal(cliJson('roadmap','validate').valid,true)
   assert.deepEqual(cliJson('roadmap','next').map(r => r.id), ['a','b','c'])
-  assert.deepEqual(cliJson('roadmap','parallel').map(r => r.id), ['a','c'])
+  assert.deepEqual(cliJson('roadmap','parallel').map(r => r.id), ['a'])
   assert.equal(cliJson('requirements','search','CODE.js')[0].item, 'a')
   assert.equal(cliJson('requirements','search','R1','--plan',file)[0].id,'R1')
   data.items[2].plan = 'plans/other.json'
@@ -370,5 +382,105 @@ test('landed items cannot bypass unlanded ancestors in either document order', t
     for (const select of [api.nextItems, api.parallelItems]) {
       assert.ok(!select(file, options).some(i => i.id === 'd'))
     }
+  }
+})
+
+function registry(t) {
+  const box = sandbox(t)
+  box.save()
+  const root = path.resolve(path.dirname(box.file), '../..')
+  const write = (name, data) => fs.writeFileSync(path.join(root, name), JSON.stringify(data))
+  const modules = [{ id: 'listApp', path: '.' }]
+  write('modules.json', { version: 1, modules })
+  fs.mkdirSync(path.join(root, 'specs'))
+  const ref = 'listApp/list/R1'
+  const spec = { version: 1, id: 'list', title: 'Export', status: 'accepted',
+    requirements: [{ id: 'R1', text: 'Write CSV', check: 'Read CSV', links: ['listApp/decisions/D2'] }] }
+  const decisions = [
+    { id: 'D1', text: 'Use plain text', rationale: 'Simple', status: 'superseded' },
+    { id: 'D2', text: 'Use CSV', rationale: 'Portable', status: 'proposed', supersedes: 'listApp/decisions/D1' }
+  ]
+  write('specs/list.json', spec)
+  write('specs/decisions.json', { version: 1, decisions })
+  const file = path.join(root, 'planning/roadmap.json')
+  const data = graph()
+  Object.assign(data.items[1], { refs: [ref], parent: 'c', issue: '#15' })
+  Object.assign(data.items[2], { kind: 'epic' })
+  write('planning/roadmap.json', data)
+  return { ...box, root, ref, spec, decisions, modules, write, data, roadmap: file }
+}
+
+test('registry, draft, unplanned search, epic and reverse impact', t => {
+  const { root, ref, roadmap, spec, modules, write, data } = registry(t)
+  assert.deepEqual(api.discoverModules(root), ['.'])
+  assert.deepEqual(api.impact(ref, roadmap).items, ['b','c'])
+  assert.equal(api.searchRequirements('CSV', roadmap).find(r => r.item === 'b').plan, null)
+  assert.equal(api.taskContext('b', roadmap).item.action, 'decide')
+  assert.deepEqual(api.readyItems(roadmap), [])
+  assert.deepEqual(api.reviewItems(roadmap).map(i => i.id), ['a'])
+  delete data.items[1].parent
+  write('planning/roadmap.json', data)
+  assert.equal(api.breakdownItems(roadmap)[0].id, 'c')
+  spec.requirements[0].links = ['missing']
+  write('specs/list.json', spec)
+  assert.throws(() => api.loadSpecifications(root), /Unknown link/)
+  api.createSpec('listApp/other', root)
+  assert.throws(() => api.createSpec('listApp/other', root), /EEXIST/)
+  for (const bad of [[...modules, ...modules], [{ id: 'x', path: '../escape' }], [{id:'x',path:'.',specs:'a/../b'}]]) {
+    write('modules.json', { version: 1, modules: bad })
+    assert.throws(() => api.listModules(root))
+  }
+  write('modules.json', { version: 1, modules })
+  fs.symlinkSync('list.json', path.join(root, 'specs/link.json'))
+  assert.throws(() => api.loadSpecifications(root), /Symlink/)
+})
+
+test('imported approvals, proposed decisions, supersession, stale review and repair', t => {
+  const { root, roadmap, plan, ref, save, decisions, write, spec } = registry(t)
+  const git = (...args) => execFileSync('git', args, {cwd:root, encoding:'utf8'}).trim()
+  git('init','-q')
+  function approve() {
+    git('add','modules.json','specs')
+    git('-c','user.name=Test','-c','user.email=test@example.test','commit','--no-gpg-sign','-qm','criteria')
+    plan.preReview = preReview(git('rev-parse','HEAD'))
+    save()
+  }
+  plan.stages[0].tasks = [{ refs: ['R1'], spec: ref, done: true }]
+  approve()
+  assert.equal(api.taskContext('a', roadmap).item.action, 'decide')
+  decisions[1].status = 'accepted'
+  write('specs/decisions.json', { version: 1, decisions })
+  assert.equal(api.reviewItems(roadmap)[0].status, 'stale')
+  approve()
+  assert.equal(api.readyItems(roadmap)[0].action, 'implement')
+  spec.status = 'proposed'
+  write('specs/list.json', spec)
+  approve()
+  assert.equal(api.readyItems(roadmap).length, 0)
+  plan.preReview.verdict = 'changes_requested'
+  plan.stages[0].tasks[0].done = false
+  save()
+  assert.equal(api.reviewItems(roadmap)[0].action, 'repair')
+  assert.deepEqual(api.parallelItems(roadmap), [])
+})
+
+test('current PR coverage fails on an unplanned product change', t => {
+  const { cwd, plan, write, git } = history(t)
+  const file = path.join(cwd, 'planning/roadmap.json')
+  const options = { base: plan.preReview.base }
+  assert.equal(api.checkCoverage(file, options).item, 'a')
+  write('extra.js', 'unplanned')
+  git('add','extra.js')
+  git('commit','-qm','unplanned')
+  assert.throws(() => api.checkCoverage(file, options), /reviewed plan/)
+  assert.deepEqual(api.readyItems(file, options), [])
+})
+
+test('earlier edits to a mapped path require explicit whole-PR renewal', t => {
+  for (const kind of ['carry','renew']) {
+    const { cwd, original } = history(t, true, kind)
+    const verify = () => api.checkCoverage(path.join(cwd,'planning/roadmap.json'), { base: original })
+    if (kind === 'carry') assert.throws(verify, /reviewed plan/)
+    else assert.equal(verify().item, 'a')
   }
 })

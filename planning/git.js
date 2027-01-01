@@ -1,3 +1,4 @@
+import { context, loadSpecifications } from './specification.js'
 import { execFileSync } from 'node:child_process'
 import { isDeepStrictEqual as equal } from 'node:util'
 import { dirname, relative, resolve, sep } from 'node:path'
@@ -6,7 +7,7 @@ import { check, readJson, validatePlan } from './plan.js'
 function git(cwd, ...args) {
   try {
     return execFileSync('git', args, {
-      cwd, encoding: 'utf8', stdio: ['ignore', 'pipe', 'pipe']
+      cwd, maxBuffer: 64 * 1024 * 1024, encoding: 'utf8', stdio: ['ignore', 'pipe', 'pipe']
     }).trimEnd()
   } catch (error) {
     throw Error('Git ' + args.join(' ') + ' failed. Check refs and full history.', { cause: error })
@@ -74,10 +75,18 @@ export function verifyHistory(target, input, baseTip) {
   check(first && equal(changes(approved + '^', approved), [file]) &&
     !run('log', '-1', '--format=%H', start + '..' + first, '--', '.', ':(exclude)' + file),
     'PLAN must be isolated and approved before implementation')
+  check(equal(frozen, snapshot('PLAN', first)), 'First approved plan contract changed')
   check(equal(frozen, snapshot('IMPL', impl)) && equal(frozen, contract(input)), 'Approved plan contract changed')
   const expected = new Set(frozen.preReview.files.map(row => row.path))
   check(expected.has(file), 'Include ' + file + ' in preReview.files')
-  const differences = expected.symmetricDifference(new Set(changes(start, impl)))
+  const actual = new Set(changes(start, impl))
+  if (input.preReview.prBase) {
+    const previous = revision(root, input.preReview.prBase)
+    run('merge-base', '--is-ancestor', previous, start)
+    for (const path of changes(previous, impl)) actual.add(path)
+  }
+  if (input.stages[0].tasks.some(t => t.spec)) verifyImports(root, input, snapshotRecords(root, impl))
+  const differences = expected.symmetricDifference(actual)
   for (const name of differences) {
     check(Object.hasOwn(deviations, name), 'Explain deviation for ' + name)
   }
@@ -86,4 +95,61 @@ export function verifyHistory(target, input, baseTip) {
   check(!stale.length, 'Stale review: ' + stale.join(', '))
   if (!landed) check(!run('status', '--porcelain', '--untracked-files=normal'), 'Dirty worktree. Check git status')
   return landed
+}
+
+// Read blobs only. Never materialize or follow a historical symlink.
+export function snapshotRecords(root, sha) {
+  const tree = new Map(git(root, 'ls-tree', '-rzt', sha).split('\0').filter(Boolean).map(line => {
+    const tab = line.indexOf('\t')
+    return [line.slice(tab + 1), line.slice(0, 6)]
+  }))
+  tree.set('.', '040000')
+  return loadSpecifications(root, { source: {
+    read(path) {
+      check(/^100/.test(tree.get(path)), 'Missing blob ' + path)
+      return JSON.parse(git(root, 'show', sha + ':' + path))
+    },
+    entries(path, optional) {
+      if (optional && !tree.has(path)) return []
+      check(tree.get(path) === '040000', 'Missing tree ' + path)
+      const prefix = path === '.' ? '' : path + '/'
+      return [...tree.keys()].filter(p => p.startsWith(prefix) && !p.slice(prefix.length).includes('/'))
+        .map(p => p.slice(prefix.length))
+    }
+  } })
+}
+
+export function imported(plan, records) {
+  const refs = new Set(plan.stages[0].tasks.filter(t => t.spec).map(t => t.spec))
+  for (const ref of refs) for (const link of context(records, ref).links) refs.add(link)
+  return [...refs].map(ref => records.get(ref))
+}
+
+export function verifyImports(root, plan, records) {
+  const current = imported(plan, records)
+  if (current.length && plan.preReview) {
+    const frozen = snapshotRecords(root, revision(root, plan.preReview.base))
+    check(equal(current, imported(plan, frozen)), 'Stale specification contract')
+  }
+}
+
+export function diffBase(base, cwd = '.') {
+  check(base, 'Expected --base')
+  const root = git(cwd, 'rev-parse', '--show-toplevel')
+  const start = git(root, 'merge-base', revision(root, base), 'HEAD')
+  const files = git(root, 'diff', '--name-only', '--no-renames', '-z', start, 'HEAD', '--').split('\0').filter(Boolean)
+  return { root, start, files }
+}
+
+export function checkReady(target) {
+  const plan = validatePlan(readJson(target))
+  if (plan.stages[0].tasks.some(t => t.spec)) {
+    const root = dirname(dirname(dirname(resolve(target))))
+    verifyImports(root, plan, loadSpecifications(root))
+  }
+  return plan
+}
+
+export function verifyBase(root, plan) {
+  git(root, 'merge-base', '--is-ancestor', revision(root, plan.preReview.base), 'HEAD')
 }
