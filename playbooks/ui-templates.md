@@ -5,6 +5,7 @@ Copy the relevant sections into the project. Follow the [workflow](ui-design-rev
 ## Brief and architecture
 
 - User, moment, job and observable success —
+- Local decision, source, rationale and regression check —
 - Required scope, supported surfaces and exclusions —
 - Assumptions and questions for the owner —
 - First visible priority, predicted result and alternatives —
@@ -60,7 +61,7 @@ Send each reviewer only their assignment, neutral builds or captures, audience, 
 
 > Start at [entry] as [user] with [context]. Your goal is [outcome]. Describe what you expect before acting and how you know you have finished. Record first action, alternatives noticed, hesitation, detours, help needed and final result. If stuck, record where and why before asking for help.
 
-Example task cards for a synthetic workshop schedule
+### Example task cards for a synthetic workshop schedule
 
 1. You have Tuesday afternoon free. Find a ceramics workshop you could attend and tell me when it ends.
 2. That time no longer works. Find another option and compare it with your first choice.
@@ -70,9 +71,11 @@ Example task cards for a synthetic workshop schedule
 
 ## Second pass and handoff
 
-Reveal the expected outcomes and stability rules. Run [targeted checks](ui-checks.md) and reproduce issues. Record a row per task and direction, including unsuccessful attempts.
+Only after recording unaided first impressions, reveal the local product decisions, expected outcomes and stability rules. Keep independent visual and UX reports separate. Label a self-check and record any missing independent review.
 
-| Task / direction / size | First impression or action | Outcome and help needed | Evidence and limitations |
+Run [targeted checks](ui-checks.md) on first use and return with saved state. For each task and size record the starting state, action, expected result and actual observation with evidence, or an explicit gap and reason. Include revision, runtime, failed attempts and recovery. Separate browser evidence, native verification and observed user comprehension.
+
+| Task / direction / size / state | First impression and action | Expected vs observed, help needed | Evidence or gap |
 | --- | --- | --- | --- |
 | | | | |
 

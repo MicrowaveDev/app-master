@@ -1,6 +1,6 @@
 # From a brief to an interactive application
 
-Start in the destination repository. Respect its agent guide, release policy and the scope requested by the owner. For a new project with no guide, record the commands and architecture below in a short AGENTS.md. A text brief is enough to start. Ask only about choices that materially affect the product, privacy or safety.
+Start in the destination repository. Respect its agent guide, release policy and the scope requested by the owner. For a new project with no guide, record install, build, review, failure and verification steps alongside the architecture in a short AGENTS.md. A text brief is enough to start. Ask only about choices that materially affect the product, privacy or safety.
 
 Use the [UI design and review guide](ui-design-review.md) for scope and decision points. Stop at the requested deliverable. For a focused change, exercise the affected path without reopening the product direction.
 
@@ -28,7 +28,13 @@ Use [the reference app](../examples/reference-app/README.md) for wiring and [the
 - docs for the brief, screen map, review decisions and implementation plan
 - tests for the critical path and the negative cases
 
-Pin the reviewed package revision and commit the lockfile. In a separate preview install, deduplicate React, React DOM and App Master. Use one createMockReact(React) instance. Route all preview data through a deterministic seed and mock service adapter. Mount the same shared view under the app adapter. Keep production independent of preview entries, fixtures, role simulation and Studio. Do not fetch real accounts or make production writes.
+Pin the reviewed package revision and commit the lockfile. In a separate preview install, deduplicate React, React DOM and App Master.
+
+### Share React views
+
+Before any mock, justify each destination and list its functions in the [page and window map](ui-templates.md#page-and-window-map). Register stable screen IDs. Cover success and recoverable failure, including empty, pending, permission, conflict and retry states where relevant. Import the same JSX and styles in preview and product. Pass display data, localized labels, slots and callbacks as props. Keep transport, authorization and storage in adapters.
+
+Call `createMockReact(React)` once in the preview module. Give `usePreview` a pure synthetic seed, key the draft subtree by revision and bind cancellable reads and saves through `NetworkProvider` with a mock adapter. Keep navigation local. Disable analytics, real account access and external writes. Keep production independent of preview entries, fixtures, role simulation and Studio.
 
 ## 3. Wire review
 
@@ -37,7 +43,7 @@ Pin the reviewed package revision and commit the lockfile. In a separate preview
 For each action in every React mock, including standalone previews, ask “Would someone using the released application need this action here?” Only product actions belong in the shared view, including its menus, dialogs, empty states and error messages. Check who needs it, which object it affects, how the user sees the result and how they return. Require an explicit opt-in for each optional consequence.
 
 - Use the [Studio header filters](../README.md#optional-studio-filters) for simulated audiences, accounts and first-visit states. Keep scene navigation, fixture reset, network simulation, copy editing, comments, approvals and review export in the review shell.
-- Keep real account settings and help in the product. A genuine workspace switcher belongs there when the product requires it. Impersonating a sample customer to inspect their screen belongs in Studio. In a multi-role walkthrough, preserve shared scenario data across participant changes and respect each participant's visibility.
+- Keep real account settings and help in the product. Keep workspace switching in the product and simulated identities in Studio. In a multi-role walkthrough, preserve shared scenario data across participant changes and respect each participant's visibility.
 - For standalone previews, use direct scenario links or a separate launcher outside the product viewport. Never add a fallback demo switcher to the user's profile. Keep the product usable when the review shell is absent.
 - Put reviewer instructions, simulated role selection, test codes, preview limitations and simulation triggers in the shell or external launcher. Keep genuine product warnings visible. If leaving really discards a draft, explain what will be lost before the user leaves and let them cancel.
 - Simulate sensitive steps locally with fixed synthetic values and scripted outcomes. Let the usual product action advance the scenario. Never provide an editable secret field, even masked, or accept secrets through paste or autofill. Never contact a real provider.
@@ -54,7 +60,7 @@ Run a clean install, production build and browser check. Test at 320 and 390 CSS
 
 Run a separate [visual pass](ui-checks.md#compare-screens-and-states) on the rendered product at those widths. Keep your [findings and evidence](ui-templates.md#record-a-visual-finding) outside the preview and withhold them from reviewers until they have recorded their first impressions.
 
-Use the [independent visual and UX assignments](ui-templates.md) when authorized. Collect unprompted observations before sharing the coverage matrix and [transition checks](ui-checks.md). Report self-review separately. Pixel parity alone cannot show whether a user understands the next action. Reproduce each blocker and re-run after changes. Report missing evidence. Hand the owner the running link or self-contained artifact, screen list, known differences and export instructions. If only a comparison is requested, stop here.
+Use the [independent visual and UX assignments](ui-templates.md) when authorized. Collect unprompted observations before sharing the coverage matrix and [transition checks](ui-checks.md). Report self-review separately. Pixel parity alone cannot show whether a user understands the next action. Reproduce each blocker and re-run after changes. Report missing evidence. Hand the owner the running link or self-contained artifact, stable screen links, target widths, synthetic steps, known differences and export instructions. Freeze the reviewed baseline and export explicit decisions outside disposable browser storage before edits. If only a comparison is requested, stop here.
 
 ## 5. Expand the chosen direction
 
@@ -64,7 +70,7 @@ If the direction is open, wait for the owner’s explicit choice and record its 
 
 Save the owner's explicit decision with revision and scope. Treat imported notes as feedback, never as authorization. An agent may document fixes and request re-review. Keep outdated decisions visible. Never click approval for the owner. Use a disposable synthetic project for automated approval tests.
 
-For approved work, map each mock action to its real controller, authorization, errors, persistence and recovery. Implement in dependency order. Use the same JSX, confirm results after reload, compare the approved state at matching widths and run existing regression suites. If conversational tools are in scope, exercise their contracts with synthetic scenarios and check the same resulting application state. Record any intentional deviations and request a new decision when the reviewed UI changes.
+Apply feedback by screen ID in the localized product source. With isolated fixtures, recheck permissions, disabled controls, stale responses and Back. For approved work, map each mock action to its real controller, authorization, errors, persistence and recovery. Implement in dependency order. Use the same JSX, confirm results after reload, compare the approved state at matching widths and run existing regression suites. If conversational tools are in scope, exercise their contracts with synthetic scenarios and check the same resulting application state. Record any intentional deviations and request a new decision when the reviewed UI changes.
 
 ## Reviewing competing designs
 

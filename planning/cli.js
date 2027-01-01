@@ -1,5 +1,6 @@
 #!/usr/bin/env node
 import { parseArgs } from 'node:util'
+import { uiGuide, uiUsage } from './ui.js'
 import * as api from './index.js'
 
 function main() {
@@ -10,9 +11,15 @@ function main() {
       roadmap: { type: 'string' }, dir: { type: 'string' }, plan: { type: 'string' }
     }
   })
-  const usage = 'app-master plan new <slug> [--dir directory] | plan ready|done <file> | roadmap validate|status|next|parallel [file] [--base ref] | requirements search <text> [--roadmap file | --plan file] [--json]'
+  const usage = group === 'ui' ? uiUsage : 'app-master plan new <slug> [--dir directory] | plan ready|done <file> | roadmap validate|status|next|parallel [file] [--base ref] | requirements search <text> [--roadmap file | --plan file] [--json] | ' + uiUsage
   function allow(...keys) {
     if (extra !== undefined || Object.keys(values).some(key => key !== 'json' && !keys.includes(key))) throw Error(usage)
+  }
+  if (group === 'ui') {
+    allow()
+    const sections = uiGuide(action, target)
+    if (values.json) return sections
+    return sections.map(({ source, heading, body }) => `## ${heading} (${source})\n\n${body}`).join('\n\n')
   }
   if (group === 'plan' && target) {
     allow(...(action === 'new' ? ['dir'] : []))
@@ -45,7 +52,7 @@ function main() {
 const json = process.argv.includes('--json')
 try {
   const result = main()
-  console.log(JSON.stringify(result, null, json ? 0 : 2))
+  console.log(typeof result === 'string' ? result : JSON.stringify(result, null, json ? 0 : 2))
 } catch (error) {
   if (json) console.log(JSON.stringify({ error: error.message }))
   else console.error(error.message)

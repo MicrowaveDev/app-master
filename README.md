@@ -192,6 +192,24 @@ replacing existing edits. The default limit is 500000 UTF-8 bytes, notes are
 limited to 3000 UTF-16 code units and replacements to 400. Treat edits as plain
 text. The caller owns persistence, navigation, confirmation and rendering.
 
+## UI guidance offline
+
+```sh
+app-master ui context settings
+app-master ui review settings
+```
+
+Choose one topic per call from `settings`, `navigation`, `forms`, `help`, `layout` and `mocks`.
+From the checkout use `node planning/cli.js ui context settings`. Both commands
+read selected headings from the packaged playbooks. They do not inspect your
+project or run checks. Add `--json` for an array of `{ source, heading, body }`.
+Missing or unknown topics fail with usage and a nonzero exit status.
+
+Use `context` before editing. Check local decisions in the destination project.
+For independent review send only the [first pass assignments](playbooks/ui-templates.md#first-pass-assignments)
+and neutral materials first. Share `review` output only after recording unaided
+observations. Attach evidence or gaps to the affected flows in the project.
+
 ## Build from a brief
 
 Before designing mocks, write a [page and window map](https://github.com/MicrowaveDev/app-master/blob/main/playbooks/ui-templates.md#page-and-window-map)
