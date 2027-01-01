@@ -38,7 +38,7 @@ Trace one task through its data, state owner, service boundary, pending state, r
 
 Let longer content scroll naturally. Give a clear cue when the task continues below the fold. Avoid shrinking text, fields and spacing together to fit everything in the first viewport. Keep the current access setting visibly grouped with Save, even when Save is sticky. [Compare layouts](ui-checks.md#compare-screens-and-states) before keeping a denser version.
 
-**Decide which copy belongs in view.** Read the screen with help closed. Remove instructions the controls already express. Keep the choice, prerequisites, consequences and recovery action beside the decision. Put a short definition in [contextual help](ui-checks.md#inspect-controls-while-they-are-open). Use an expandable section for longer instructions and copyable examples. For example, show required file types before selection, explain why a format is supported on request and let users expand a sample file.
+**Make the task clear with help closed.** Let labels, values and actions show what is active and how to change it. If a paragraph teaches someone where to click, [fix the control first](ui-checks.md#give-each-control-a-reason-to-be-here). Remove copy that repeats the controls. Keep essential prerequisites, consequences and recovery beside the decision in the shortest clear wording. Move optional definitions and technical details into [contextual help](ui-checks.md#inspect-controls-while-they-are-open). Use an expandable section for longer instructions and copyable examples.
 
 ## 2. Compare two or three compositions
 
