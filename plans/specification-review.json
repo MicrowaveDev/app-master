@@ -29,7 +29,7 @@
           ],
           "text": "Package a standalone guide. Wire the planning and review steps and an offline spec review command.",
           "check": "Use existing Git snapshot and spec loaders. Keep evidence in existing reviews.",
-          "done": false
+          "done": true
         }
       ]
     },
@@ -44,7 +44,7 @@
           ],
           "text": "Exercise the workflow with synthetic specs and an installed archive.",
           "check": "Check additions, removals, decisions, invalid input and a clean delta. Run npm test and npm pack --dry-run.",
-          "done": false
+          "done": true
         }
       ]
     },
@@ -59,7 +59,7 @@
           ],
           "text": "Inspect the diff and try an omitted invariant and a redundant criterion.",
           "check": "Confirm that neither trimming nor structural validation implies approval.",
-          "done": false
+          "done": true
         }
       ]
     }
@@ -128,5 +128,12 @@
       "Keep existing snapshot validation strict outside review. Identify the resolved base SHA and working-tree scope in the handoff."
     ]
   },
-  "postReview": null
+  "postReview": {
+    "plan": "740dd1a271890feed85e38b28653fdb3b7e9855c",
+    "commit": "ba99d69b941d2667c82dd992d13c2ccbc5aa73ca",
+    "verdict": "approved",
+    "evidence": {
+      "R1": "Independent review confirmed all ten paths and both review stages. The lost-response retry needs a duplicate prevention check. The internal helper name can be removed safely. Both targeted tests passed again and an empty delta retained the guide and exact base without issuing approval. All 67 tests passed. Verified npm pack and an offline install with plain and JSON handoffs."
+    }
+  }
 }
