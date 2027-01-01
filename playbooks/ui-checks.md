@@ -41,6 +41,7 @@ When a function moves or disappears, revisit its parent menu, page and entry poi
 - Use the user's vocabulary. Prefer “Download invoice” to “Generate PDF artifact”. Give each field a persistent label (“Event date”). A placeholder may illustrate a format (“YYYY-MM-DD”). Keep required formats, limits and errors visible after typing and programmatically associated with the field. Offer choose, change, clear and cancel where relevant. A compact summary should expose missing setup and failures.
 - For long settings, group by user goal. An accordion suits independent tasks. Keep comparable choices together when users need to see them side by side. Open the relevant group from a setup prompt and focus its control. Preserve in-progress values across sections.
 - Compare the saved choice, the collapsed summary and what actually happens after reopening. Test a missing prerequisite, a pending check and recovery. Show the effective mode and a way to restore the preferred one. A file stored locally can still be sent to a service for processing. Check both claims against the actual data flow.
+- Place a status beside the item it describes. Deliver an update while someone is reading. Check for duplicate signals, movement and unexpected changes of selection.
 - Give independent choices separate controls. Switching a gallery from grid to list should keep the current filter and selection. Make status indicators visually distinct from tabs and buttons.
 
 ### Review an interactive mock
@@ -73,6 +74,7 @@ When a function moves or disappears, revisit its parent menu, page and entry poi
 - Inventory each affected picker, disclosure, selection list and scale. Exercise each distinct control in context, including a second surface for shared components. Capture the closed, open and committed states at the narrowest supported size and on desktop. Include long options, the last item, keyboard focus and the edge of the viewport.
 - Check keyboard and touch selection, cancellation, focus return and retained input. Distinguish hover, focus and selection. A selection must remain clear without color. Verify that an unset value, zero and clearing a value are distinguishable.
 - For contextual help, give the trigger an accessible name and its own target outside any switch, label or menu button. Try hover, keyboard focus and tap. Move the pointer onto the explanation. If it can be pinned, test pinning and outside dismissal. Opening help must leave the adjacent value unchanged.
+- Show a hint only once its target is visible. After scrolling or resizing, can someone point to the exact target and still use it? Reposition or dismiss the hint when the target moves or disappears.
 - Open help near each edge of a scrolling panel. Check that the explanation fits above or below the trigger and remains readable. Escape dismisses help first and keeps the parent open. Tab away, open another hint, change sections and scroll the trigger out of view. Check for stray bubbles or lost focus.
 - On ordered scales, align each label with its tick or value, including wrapped endpoints. Check direction and midpoint. For dense discrete scales, try a tick per choice, clearly labeled bounds and one readable marker showing the current value at its position. Select both ends and an off-center value on each side. Check for clipping and overlap. In grayscale, can someone point to the selected position and name its label without confusing it with a neighbor?
 - Move one increment by keyboard and select adjacent values by touch without precise dragging. Check that a screen reader conveys the question, bounds and current value or unanswered state. For optional scales, select a value (zero if valid), clear it and revisit. No marker or announcement should imply a selection after clearing.
@@ -98,6 +100,7 @@ Try the first visit with realistic defaults and no prior knowledge. Repeat with 
 
 | Surface | Try this before approving |
 | --- | --- |
+| General help | Can a newcomer identify the purpose, first step and who sees their data? Keep urgent support directly reachable where relevant. |
 | Content page or navigation | Enter through a deep link. Can the reader identify where they are, scan headings and return without losing their place? |
 | Form or checkout | Submit incomplete data, fix one field and submit twice. Preserve valid input, associate errors with fields and prevent duplicate effects. |
 | Table, chart or dashboard | Compare zero, missing, stale and filtered data. Check units, sorting, empty results and a way to clear filters. |
@@ -106,6 +109,8 @@ Try the first visit with realistic defaults and no prior knowledge. Repeat with 
 | Command-line interface | Check help, narrow terminals, invalid input and cancellation. Keep errors actionable and avoid relying on color or animation alone. |
 
 ### Make the visual hierarchy deliberate
+
+At actual size, ask what looks interactive and what each icon will do before hover. Check the size and visual weight of icons beside text. Label ambiguous actions and remove misleading cues from decoration.
 
 Glance at the screen without reading. Trace the order of attention, outline the groups and point to the primary action or content. Then read the copy and compare with the intended hierarchy. Reserve strong contrast for important content, actions and warnings. If a badge outweighs the result, reduce its emphasis.
 
@@ -122,6 +127,7 @@ Use semantic controls with accessible names, roles and states. Check logical foc
 - **Check the usable height.** At the smallest supported height, enable compatible options together. Measure the primary action against the visible part of its scroll container, excluding sticky bars. Check both edges are reachable and clickable. Scroll a dialog to the end, close it and reopen it. Verify the intended reading position, heading, actions and focus, including after a saved choice changes the available actions.
 - **Test the gain from compression.** Pair baseline and compact captures at identical viewport, scroll position, data and focus. Measure the change in scroll distance to reach Save with access details visible, or count additional complete rows. Identify the task step this improves. Flag compression that gains no useful content or undermines legibility, grouping or touch targets.
 - **Read the series in order.** View adjacent screens together. What does each repeated illustration do for orientation, meaning or continuity? Try reducing or removing it on one screen. If the steps become easier to distinguish or the next action comes into view, reconsider its prominence. Give informative images a text equivalent and hide purely decorative ones from assistive technology.
+- **Check visual scenes.** Compare the same state at supported aspect ratios and actual display size. Check that cropping, image quality and scale preserve the target and communicate the outcome.
 - **Read a chart aloud.** Identify the measure, units, range and time interval. Compare two known values against the fixture. Check that spacing and scale support that comparison and that changes of scale are explicit. Try zero, a missing interval and a single observation. Mark gaps without implying a measured zero or a continuous trend. Provide readable values without relying on color or hover.
 
 ### Check the moment of action
@@ -154,6 +160,8 @@ Test Back, cancel, retry and reload separately. Ignore late responses for an ear
 ## Review the transitions
 
 Run the relevant checks in the real component. Compare before and after at the same size. For small changes, focus on the affected control, its neighbors and the closest failure path.
+
+Watch a cold entry and a return with slow fonts and images. Inspect intermediate frames for blank flashes, repeated placeholders and shifting controls.
 
 **Compare equivalent destinations.** In both the review environment and the standalone preview, follow real links and compare each step with the [navigation matrix](ui-templates.md#page-and-window-map).
 
