@@ -1,10 +1,18 @@
 # @microwavedev/app-master
 
-Dependency-free Node 22+ ESM primitives for offline dialogue tests. Importing the
-package does no I/O. Applications own normalization, authorization, storage,
-cost estimates and tool implementations. Use plain structured-cloneable data.
+App Master provides [offline UI guidance](#ui-guidance-offline),
+[React previews](#react-previews), [dialogue tests](#select-and-report) and
+[project planning](#planning-core-and-roadmap). The dependency-free ESM package
+requires Node 22+. The CLI works without React or Review Studio.
+
+**Working on an interface?** From this checkout, run
+`node planning/cli.js ui context settings` to see what to check before
+changing a preference. [Choose a topic or add the workflow to AGENTS.md](#ui-guidance-offline).
 
 ## Select and report
+
+Importing the package does no I/O. Applications own normalization, authorization,
+storage, cost estimates and tool implementations. Use plain structured-cloneable data.
 
 ```js
 import { lookup, shouldBlock, summarize } from '@microwavedev/app-master'
@@ -194,21 +202,65 @@ text. The caller owns persistence, navigation, confirmation and rendering.
 
 ## UI guidance offline
 
+Use `context` before proposing a change and `review` to check the result.
+Both print short excerpts from the [design guide](playbooks/ui-design-review.md),
+[checks](playbooks/ui-checks.md) and related playbooks. You or your agent
+inspect the product, run tests and record the evidence.
+
+| Topic | Use it for |
+| --- | --- |
+| `settings` | Saved preferences, actual behavior and recovery after a failed save |
+| `navigation` | Back, deep links, focus and retained state |
+| `forms` | Multi-step input, interruptions and draft loss |
+| `help` | Explanatory copy, hints and keyboard access |
+| `layout` | Visual hierarchy, spacing and comparisons at different sizes |
+| `mocks` | Shared React views and separation of preview controls from the product |
+
+From the App Master checkout, use `node planning/cli.js`. For a local
+installation, run `npm pack` in the checkout, then install the resulting
+archive in your project with `npm install --save-dev <path-to-tarball>`.
+The installed binary is available as `app-master` in npm scripts.
+
+For example, run the settings check from your project root before editing.
+
 ```sh
-app-master ui context settings
-app-master ui review settings
+./node_modules/.bin/app-master ui context settings
 ```
 
-Choose one topic per call from `settings`, `navigation`, `forms`, `help`, `layout` and `mocks`.
-From the checkout use `node planning/cli.js ui context settings`. Both commands
-read selected headings from the packaged playbooks. They do not inspect your
-project or run checks. Add `--json` for an array of `{ source, heading, body }`.
-Missing or unknown topics fail with usage and a nonzero exit status.
+Then check the setting with help closed, change it and reopen the screen.
+Compare the displayed value with what actually takes effect. Use the review command for the second pass.
 
-Use `context` before editing. Check local decisions in the destination project.
-For independent review send only the [first pass assignments](playbooks/ui-templates.md#first-pass-assignments)
-and neutral materials first. Share `review` output only after recording unaided
-observations. Attach evidence or gaps to the affected flows in the project.
+```sh
+./node_modules/.bin/app-master ui review settings
+```
+
+For automation, append `--json` to get an array of `{ source, heading, body }`.
+Missing or unknown topics return usage and a nonzero exit status.
+
+### Instructions for coding agents
+
+Put this near the top of your project's `AGENTS.md` and link to your local
+design decisions and test commands. Adapt the binary path to your installation.
+
+```md
+For independent review, record unaided first impressions before reading
+guidance or expected behavior. Then follow the steps below.
+
+1. Choose one of settings, navigation, forms, help, layout or mocks.
+   Run `./node_modules/.bin/app-master ui context <topic>` before proposing
+   or editing. Look for existing product decisions and the tests that protect them.
+2. Before handoff, run `./node_modules/.bin/app-master ui review <topic>`.
+   Check first use and return with saved state. Record what you expected,
+   what you observed and any unverified behavior.
+
+Run each command separately and read its full output. Avoid piping through
+head or combining it with large file reads.
+```
+
+For independent reviewers, start with a [neutral assignment](playbooks/ui-templates.md#first-pass-assignments).
+Keep [observations and gaps](playbooks/ui-templates.md#second-pass-and-handoff)
+with the affected project. A passing test alone cannot establish that a new
+user understands the screen.
 
 ## Build from a brief
 
@@ -446,7 +498,7 @@ const option = {
 
 Use [standalone plans and roadmaps](playbooks/planning.md) with the
 [independent review checklist](playbooks/planning-review.md). The installed
-`app-master` CLI supports `plan new|ready|done`, `roadmap validate|status|next|parallel`
+`app-master` CLI provides the planning commands `plan new|ready|done`, `roadmap validate|status|next|parallel`
 and `requirements search`. Add `--json` to any command for compact JSON on stdout,
 including `{"error":"..."}` with exit code 1 on failure. Use an explicit
 `--base origin/main` for landing checks. A reviewed item alone cannot unblock work.
