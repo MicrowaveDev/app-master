@@ -29,7 +29,12 @@ opening directions, keyboard and touch, and Escape inside the parent dialog.
 The Studio rule excludes product controls, multi-selection and historical
 studies. Run npm test and the reference-app Studio and production checks.
 
-For planning work follow playbooks/planning.md and planning-review.md.
+For planning work follow [planning](playbooks/planning.md) and
+[independent review](playbooks/planning-review.md). For spec, decision or
+contract changes, give the independent reviewer the separate
+[specification review guide](playbooks/specification-review.md) via
+`app-master spec review --base <BASE>`. Check missing guarantees and
+redundancy before approval and again on the final candidate.
 Discover modules, validate specs and inspect impact before changing criteria.
 Read roadmap context and verify ready against the target base before coding.
 Preserve decisions and independent reviews. Check the entire candidate diff

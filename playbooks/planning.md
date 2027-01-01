@@ -39,6 +39,26 @@ dependencies, stop conditions and reproducible expected results.
    pre-review. Git history checks cannot authenticate reviewers or prove a
    written claim. Keep review and merge authority with the project.
 
+## Specification review handoff
+
+For changes to specs, decisions or observable contracts, include specification
+review in the independent pre-review and repeat it on the implementation diff.
+This also applies when code changes a guarantee without editing any spec.
+For unrelated work skip this step. The same independent reviewer can cover
+both checks within a stage.
+
+1. Pass the original request, project rules, BASE, candidate, file map and
+   relevant evidence. Give the reviewer the separate
+   [specification guide](specification-review.md) as a file or pass the
+   complete output of `app-master spec review --base <BASE>`. Use the full
+   PR base for renewed scope and check the latest iteration as well.
+2. Ask for the smallest contract that preserves important behavior and
+   decisions. Require a regression example for a gap and a reason a cut is
+   safe. Resolve findings before proceeding. Repeat review after fixes.
+3. Include the outcome in existing pre-review risks or recommendations and
+   post-review evidence for the affected requirements. Keep decision acceptance
+   separate. No extra report file is required.
+
 ## Roadmap v1
 
 Save this example as planning/roadmap.json.

@@ -98,16 +98,19 @@ export function verifyHistory(target, input, baseTip) {
 }
 
 // Read blobs only. Never materialize or follow a historical symlink.
-export function snapshotRecords(root, sha) {
+export function snapshotRecords(root, sha, optional = false) {
   const tree = new Map(git(root, 'ls-tree', '-rzt', sha).split('\0').filter(Boolean).map(line => {
     const tab = line.indexOf('\t')
     return [line.slice(tab + 1), line.slice(0, 6)]
   }))
   tree.set('.', '040000')
+  if (optional && !tree.has('modules.json')) return new Map()
   return loadSpecifications(root, { source: {
     read(path) {
       check(/^100/.test(tree.get(path)), 'Missing blob ' + path)
-      return JSON.parse(git(root, 'show', sha + ':' + path))
+      const value = JSON.parse(git(root, 'show', sha + ':' + path))
+      check(value, 'Invalid JSON document ' + path)
+      return value
     },
     entries(path, optional) {
       if (optional && !tree.has(path)) return []
@@ -152,4 +155,19 @@ export function checkReady(target) {
 
 export function verifyBase(root, plan) {
   git(root, 'merge-base', '--is-ancestor', revision(root, plan.preReview.base), 'HEAD')
+}
+
+// Compare an explicit revision with registered records on disk, including drafts.
+export function specificationChanges(base, cwd = '.') {
+  const root = git(cwd, 'rev-parse', '--show-toplevel')
+  const sha = revision(root, base)
+  const before = snapshotRecords(root, sha, true)
+  const after = loadSpecifications(root, { optional: true })
+  const changes = []
+  for (const ref of [...new Set([...before.keys(), ...after.keys()])].sort()) {
+    const old = before.get(ref) ?? null
+    const current = after.get(ref) ?? null
+    if (!equal(old, current)) changes.push({ ref, before: old, after: current })
+  }
+  return { base: sha, candidate: 'working-tree', changes }
 }

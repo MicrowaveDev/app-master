@@ -524,6 +524,17 @@ default to planning/roadmap.json.
 
 ### Specification Core and delivery checks
 
+Run `app-master spec review` to print the packaged
+[reviewer instructions](playbooks/specification-review.md). Use
+`app-master spec review --base <commit> --json` for a handoff containing
+`guide`, `instructions` and `delta`. Without a base, `delta` is null.
+The comparison uses the exact Git revision and the current working tree,
+including uncommitted registered specs. Each changed ID has before and after
+records. A null side means addition or removal. Use a clean checkout of the
+candidate for final review. Pass the request, code changes and test evidence
+separately. This command prepares input for an independent reviewer. It never
+issues a verdict or writes files.
+
 See [registry examples and CLI workflow](playbooks/planning.md#specification-core).
 The `/specification` and `/planning` exports include `listModules(root?)`,
 `discoverModules(root?)`, `createSpec("module/slug", root?)` and

@@ -3,6 +3,15 @@
 Work read-only and use isolated environments for checks. Return findings to
 the coordinator. Never approve on behalf of the owner.
 
+## Specification quality
+
+For specifications, decisions and observable contract changes, apply the
+[separate reviewer instructions](specification-review.md) during both stages,
+even if no spec file changed. Ask the coordinator for the original request,
+base and candidate plus `app-master spec review --base <BASE>` output.
+Include the verdict and concrete evidence in your existing review. Unresolved
+material findings require `changes_requested` and re-review after fixes.
+
 ## Before implementation
 
 Read the request, clarifications, project rules, BASE and draft. Trace every

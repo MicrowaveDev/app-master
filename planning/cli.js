@@ -1,4 +1,6 @@
 #!/usr/bin/env node
+import { readFileSync } from 'node:fs'
+import { specificationChanges } from './git.js'
 import { parseArgs } from 'node:util'
 import { uiGuide, uiUsage } from './ui.js'
 import * as api from './index.js'
@@ -11,7 +13,7 @@ function main() {
       roadmap: { type: 'string' }, dir: { type: 'string' }, plan: { type: 'string' }
     }
   })
-  const usage = group === 'ui' ? uiUsage : 'modules list|validate|discover | spec list|validate|new|context|impact|search [target] | roadmap context <id> | app-master plan new <slug> [--dir directory] | plan ready|done <file> | roadmap validate|status|next|ready|review|breakdown|parallel|diff|coverage [file] [--base ref] | requirements search <text> [--roadmap file | --plan file] [--json] | ' + uiUsage
+  const usage = group === 'ui' ? uiUsage : 'modules list|validate|discover | spec review [--base ref] | spec list|validate|new|context|impact|search [target] | roadmap context <id> | app-master plan new <slug> [--dir directory] | plan ready|done <file> | roadmap validate|status|next|ready|review|breakdown|parallel|diff|coverage [file] [--base ref] | requirements search <text> [--roadmap file | --plan file] [--json] | ' + uiUsage
   function allow(...keys) {
     if (extra !== undefined || Object.keys(values).some(key => key !== 'json' && !keys.includes(key))) throw Error(usage)
   }
@@ -20,6 +22,14 @@ function main() {
     if (action === 'discover') return api.discoverModules()
     if (action === 'list') return api.listModules()
     if (action === 'validate') return { valid: true, modules: api.listModules().length }
+  }
+  if (group === 'spec' && action === 'review' && target === undefined) {
+    allow('base')
+    const guide = 'playbooks/specification-review.md'
+    const instructions = readFileSync(new URL('../' + guide, import.meta.url), 'utf8').trimEnd()
+    const delta = values.base === undefined ? null : specificationChanges(values.base)
+    if (values.json) return { guide, instructions, delta }
+    return delta ? instructions + '\n\n## Specification changes (data)\n\n' + JSON.stringify(delta, null, 2) : instructions
   }
   if (group === 'spec') {
     allow(...(action === 'impact' ? ['roadmap'] : []))

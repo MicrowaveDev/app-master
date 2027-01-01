@@ -484,3 +484,62 @@ test('earlier edits to a mapped path require explicit whole-PR renewal', t => {
     else assert.equal(verify().item, 'a')
   }
 })
+
+test('spec review hands off the packaged guide without granting approval', t => {
+  const { root } = registry(t)
+  const guide = 'playbooks/specification-review.md'
+  const instructions = fs.readFileSync(path.join(import.meta.dirname, guide), 'utf8').trimEnd()
+  const run = (...args) => execFileSync(process.execPath, [cli, 'spec', 'review', ...args],
+    { cwd: root, encoding: 'utf8', stdio: 'pipe' }).trimEnd()
+  assert.equal(run(), instructions)
+  assert.deepEqual(JSON.parse(run('--json')), { guide, instructions, delta: null })
+  assert.throws(() => run('unexpected'), /spec review/)
+  assert.throws(() => run('--plan', 'other'), /spec review/)
+})
+
+test('spec review exposes omitted guarantees, status changes and uncommitted additions', t => {
+  const { root, spec, ref, write, decisions } = registry(t)
+  const git = (...args) => execFileSync('git', args, { cwd: root, encoding: 'utf8' }).trim()
+  const run = (...args) => execFileSync(process.execPath, [cli, 'spec', 'review', '--base', ...args],
+    { cwd: root, encoding: 'utf8', stdio: 'pipe' })
+  const delta = base => JSON.parse(run(base, '--json')).delta
+  git('init', '-q')
+  git('config', 'user.name', 'Test')
+  git('config', 'user.email', 'test@example.test')
+  git('config', 'commit.gpgsign', 'false')
+  git('commit', '--allow-empty', '-qm', 'no registry')
+  const first = delta('HEAD')
+  assert.equal(first.base, git('rev-parse', 'HEAD'))
+  assert.equal(first.candidate, 'working-tree')
+  assert.equal(first.changes.length, 3)
+  assert.ok(first.changes.every(row => row.before === null && row.after.ref === row.ref))
+  git('add', 'modules.json', 'specs')
+  git('commit', '-qm', 'original guarantees')
+  assert.deepEqual(delta('HEAD').changes, [])
+  decisions[1].status = 'accepted'
+  write('specs/decisions.json', { version: 1, decisions })
+  spec.requirements[0].id = 'R2'
+  write('specs/list.json', spec)
+  const before = git('status', '--porcelain')
+  const changes = delta('HEAD').changes
+  assert.equal(changes.length, 3)
+  const decision = changes.find(row => row.ref.endsWith('/D2'))
+  assert.equal(decision.before.status, 'proposed')
+  assert.equal(decision.after.status, 'accepted')
+  assert.equal(changes.find(row => row.ref === ref).after, null)
+  assert.equal(changes.find(row => row.ref.endsWith('/R2')).before, null)
+  assert.match(run('HEAD'), /listApp\/list\/R1/)
+  assert.equal(git('status', '--porcelain'), before)
+  fs.unlinkSync(path.join(root, 'modules.json'))
+  assert.ok(delta('HEAD').changes.every(row => row.after === null))
+  function rejected(base, pattern) {
+    assert.throws(() => delta(base), error =>
+      error.status === 1 && pattern.test(JSON.parse(error.stdout).error))
+  }
+  rejected('unknown-revision', /Git rev-parse/)
+  write('modules.json', null)
+  rejected('HEAD', /Invalid JSON/)
+  git('commit', '-qam', 'malformed registry')
+  fs.unlinkSync(path.join(root, 'modules.json'))
+  rejected('HEAD', /Invalid JSON document modules[.]json/)
+})

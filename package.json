@@ -44,7 +44,8 @@
     "playbooks/ui-checks.md",
     "playbooks/ui-templates.md",
     "playbooks/planning.md",
-    "playbooks/planning-review.md"
+    "playbooks/planning-review.md",
+    "playbooks/specification-review.md"
   ],
   "engines": {
     "node": ">=22"
