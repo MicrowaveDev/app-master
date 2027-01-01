@@ -86,7 +86,7 @@ try {
     await showPair(page, reference, actual, results[0])
     assert.match(await page.innerText('body'), /A · Reference.*B · Actual/s)
     assert.deepEqual(await page.locator('img').evaluateAll(nodes => nodes.map(n => n.width)), [390, 390])
-    await Promise.all([page.waitForEvent('close'), page.keyboard.press('Escape')])
+    await Promise.all([page.waitForEvent('close'), page.keyboard.down('Escape')])
   } finally { await browser.close() }
   console.log('Checked captures, summaries, export and review')
 } finally {
