@@ -1,14 +1,12 @@
-import { mkdtemp, readFile, writeFile } from 'node:fs/promises'
-import { tmpdir } from 'node:os'
-import { join } from 'node:path'
+import { readFile } from 'node:fs/promises'
 import { chromium } from 'playwright'
-import sharp from 'sharp'
-import { compareScreens } from '../../compare.js'
+import { comparePair } from './pair.js'
 
 const help = `Compare two trusted synthetic pages (HTTP loopback only).
   node cli.js REFERENCE_URL ACTUAL_URL cases.json
   node cli.js --demo match
   node cli.js --demo regression
+Append --pair ID@WIDTHxHEIGHT [--review | --export NEW_DIRECTORY]
 Cases: non-empty array of {id, ready, click?, fixture?} with CSS selectors.
 Exit 0 = identical, 1 = difference or capture failure, 2 = setup error.`
 const viewports = [{ width: 390, height: 844 }, { width: 1280, height: 800 }]
@@ -96,8 +94,7 @@ async function capture(browser, url, viewport, state, demo) {
     const png = await page.screenshot({ fullPage: true, animations: 'disabled', caret: 'hide' })
     if (errors.length) throw new Error(errors[0])
     if (page.url() !== url && !state.click) throw new Error('Unexpected navigation')
-    const { data, info } = await sharp(png).ensureAlpha().raw().toBuffer({ resolveWithObject: true })
-    return { png, frame: { width: info.width, height: info.height, data } }
+    return png
   } finally {
     await context.close()
   }
@@ -105,42 +102,33 @@ async function capture(browser, url, viewport, state, demo) {
 
 async function run(args) {
   if (args.length === 1 && args[0] === '--help') return console.log(help)
+  const flags = args.splice(args[0] === '--demo' ? 2 : 3)
   const { reference, actual, cases, demo } = await options(args)
-  const directory = await mkdtemp(join(tmpdir(), 'app-master-compare-'))
+  const pairs = cases.flatMap(state => viewports.map(viewport => ({
+    state, viewport, id: `${state.id}@${viewport.width}x${viewport.height}`
+  })))
+  const [flag, selector, action, directory] = flags
+  if (flags.length && (flag !== '--pair' || !pairs.some(pair => pair.id === selector) ||
+      !(flags.length === 2 || (action === '--review' && flags.length === 3) ||
+        (action === '--export' && directory && flags.length === 4))))
+    throw new Error(help)
+
   const browser = await chromium.launch()
-  const report = { reference, actual, chromium: browser.version(), cases, results: [] }
+  const report = { chromium: browser.version(), results: [] }
   try {
-    for (const state of cases) for (const viewport of viewports) {
-      const id = `${state.id}@${viewport.width}x${viewport.height}`
-      const prefix = report.results.length + 1
-      const result = { id, viewport, files: {}, errors: {} }
-      const frames = { reference: new Map(), actual: new Map() }
+    for (const { state, viewport, id } of pairs) {
+      if (selector && id !== selector) continue
+      const images = {}
+      const errors = {}
       for (const [side, url] of Object.entries({ reference, actual })) {
-        try {
-          const { png, frame } = await capture(browser, url, viewport, state, demo)
-          const name = `${prefix}-${side}.png`
-          await writeFile(join(directory, name), png, { flag: 'wx' })
-          result.files[side] = name
-          frames[side].set(id, frame)
-        } catch (error) {
-          result.errors[side] = error.message
-          console.error(id, side, error.message)
-        }
+        try { images[side] = await capture(browser, url, viewport, state, demo) }
+        catch { errors[side] = 'capture-failed' }
       }
-      const { results: [{ diff, ...comparison }] } = compareScreens([id], frames.reference, frames.actual)
-      if (diff) {
-        const name = `${prefix}-diff.png`
-        const { data, ...size } = diff
-        await sharp(data, { raw: { ...size, channels: 4 } }).png().toFile(join(directory, name))
-        result.files.diff = name
-      }
-      report.results.push({ ...result, ...comparison })
-      console.log(id, comparison.reason ?? `${comparison.changed} changed pixels`)
+      const result = await comparePair(images.reference, images.actual, { review: action === '--review', directory })
+      report.results.push({ id, viewport, ...result, errors })
     }
-    report.ok = report.results.length === cases.length * viewports.length && report.results.every(r => r.ok)
-    const path = join(directory, 'report.json')
-    await writeFile(path, JSON.stringify(report, null, 2) + '\n', { flag: 'wx' })
-    console.log(path)
+    report.ok = report.results.every(result => result.ok)
+    console.log(JSON.stringify(report))
     if (!report.ok) process.exitCode = 1
   } finally {
     await browser.close()
@@ -148,6 +136,6 @@ async function run(args) {
 }
 
 run(process.argv.slice(2)).catch(error => {
-  console.error(error.message)
+  console.log(JSON.stringify({ ok: false, reason: error.code === 'EEXIST' ? 'destination-exists' : 'setup' }))
   process.exitCode = 2
 })

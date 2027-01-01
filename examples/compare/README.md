@@ -50,14 +50,35 @@ DPR 1, light theme, en-US, UTC and reduced motion. The runner waits for
 fonts, disables CSS motion and captures the full page with the caret hidden.
 Keep OS and fonts consistent. A viewport size alone does not emulate touch.
 
-The final output line points to a new temporary directory's `report.json`.
-Keep that directory for evidence. It contains numbered reference and actual
-PNGs plus a diff highlighting changed pixels in pink on gray for equal
-dimensions. Different dimensions are reported without rescaling. Exit 0
-requires every pair to match exactly. Exit 1 indicates changed pixels,
-different dimensions or failed captures. Check `errors` for the failing
-side. Exit 2 indicates setup or input errors. No baseline is updated and
-no approval is recorded.
+## Check, inspect or export
+
+The CLI now writes one JSON line to stdout instead of a report path.
+No result directory is created by default. Each result includes a public
+case ID and viewport, changed pixel count or reason, and failing sides in
+`errors`. Use non-sensitive IDs. URLs, fixtures and raw exceptions are omitted.
+Exit 0 requires every pair to match. Exit 1 means different pixels, sizes
+or capture failure. Exit 2 means invalid setup, including export conflicts.
+
+Append a single result ID to either invocation to narrow the check.
+Review and export require that selection.
+
+```sh
+node cli.js --demo match --pair initial@390x844
+node cli.js --demo regression --pair read@390x844 --review
+node cli.js --demo regression --pair read@390x844 --export ./new-pair
+```
+
+Review opens one offline Chromium window to inspect A and B at the same
+scale outside the product. Escape or closing the window returns to the
+terminal with the comparison result. Export creates a new directory under
+an existing parent with reference.png, actual.png and (for equal sizes)
+diff.png in pink on gray. Existing destinations stay untouched. Neither
+action updates a baseline or records approval.
+
+Local Node tools can import `comparePair(reference, actual, { review, directory })`
+from this example’s `pair.js` with two PNG Buffers and optional settings.
+Await the compact result. Missing or invalid images return a side-specific
+reason. Setup and output errors throw. Install this example separately.
 
 ## Dependency-free API
 

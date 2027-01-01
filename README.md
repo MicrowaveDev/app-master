@@ -258,8 +258,8 @@ feedback snapshot. Export pending notes before refreshing a conflicted tab.
 
 The `@microwavedev/app-master/compare` entry exports comparePixels for two
 decoded RGBA frames and compareScreens for a list of expected case IDs and
-two maps of frames. The example runner provides browser capture and PNG
-reports. Use the same browser build and fonts for both sides. A difference
+two maps of frames. The example runner prints JSON and offers selected pair
+review and explicit PNG export. Use the same browser build and fonts for both sides. A difference
 is evidence to review. It does not update the baseline.
 
 ### Optional Studio filters
