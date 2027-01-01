@@ -12,7 +12,8 @@
     "./studio": "./studio.jsx",
     "./studio.css": "./studio.css",
     "./compare": "./compare.js",
-    "./text-review": "./text-review.js"
+    "./text-review": "./text-review.js",
+    "./planning": "./planning/index.js"
   },
   "files": [
     "index.js",
@@ -28,12 +29,23 @@
     "studio-state.js",
     "design.js",
     "design.jsx",
-    "text-review.js"
+    "text-review.js",
+    "planning/cli.js",
+    "planning/git.js",
+    "planning/index.js",
+    "planning/plan.js",
+    "planning/roadmap.js",
+    "planning/template.json",
+    "playbooks/planning.md",
+    "playbooks/planning-review.md"
   ],
   "engines": {
     "node": ">=22"
   },
   "scripts": {
     "test": "node --test *.test.js"
+  },
+  "bin": {
+    "app-master": "planning/cli.js"
   }
 }

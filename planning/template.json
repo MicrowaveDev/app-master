@@ -1,0 +1,61 @@
+{
+  "title": "{{Feature name}}",
+  "source": "{{Issue URL or original request}}",
+  "scope": "{{Allowed changes and exclusions}}",
+  "stages": [
+    {
+      "kind": "requirements",
+      "owner": "Coordinator",
+      "orchestration": "Compare the request with current behavior. Agree on acceptance criteria. Assign an independent review using the pre-implementation review guide. Show the approved file map and commit it in preReview before coding.",
+      "tasks": [
+        {
+          "refs": ["R1"],
+          "text": "{{R1. Required behavior and conditions}}",
+          "check": "{{Observable outcome that demonstrates R1}}",
+          "done": false
+        }
+      ]
+    },
+    {
+      "kind": "implementation",
+      "owner": "{{Implementer}}",
+      "orchestration": "{{Dependencies, allowed files, parallel tasks, stop conditions, and handoff}}",
+      "tasks": [
+        {
+          "refs": ["R1"],
+          "text": "{{Change required for R1}}",
+          "check": "{{Verification method and expected result}}",
+          "done": false
+        }
+      ]
+    },
+    {
+      "kind": "verification",
+      "owner": "Coordinator",
+      "orchestration": "Integrate the changes and verify the same revision against the requirements. Return failures to the implementer and rerun checks.",
+      "tasks": [
+        {
+          "refs": ["R1"],
+          "text": "{{Integration scenario and invariants}}",
+          "check": "{{Commands, environment, and expected outcome}}",
+          "done": false
+        }
+      ]
+    },
+    {
+      "kind": "review",
+      "owner": "subagent",
+      "orchestration": "Give an independent reviewer the post-implementation review guide, the request, plan, and BASE, PLAN, and IMPL SHAs. Check the diff against the requirements and file map. Verify tests and safety. Record postReview and publish the report in the PR.",
+      "tasks": [
+        {
+          "refs": ["R1"],
+          "text": "Verify every requirement from the first stage and look for a reproducible counterexample.",
+          "check": "Every requirement has evidence on the reviewed commit. No blockers remain.",
+          "done": false
+        }
+      ]
+    }
+  ],
+  "preReview": null,
+  "postReview": null
+}

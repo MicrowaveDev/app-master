@@ -423,3 +423,31 @@ const option = {
   restored. Unknown, unpinned or removed version keys in a versioned catalog
   and wrong revisions fail validation. Legacy configurations retain the old
   key format. Use a distinct storage key for independent catalogs on one build.
+
+## Planning core and roadmap
+
+Use [standalone plans and roadmaps](playbooks/planning.md) with the
+[independent review checklist](playbooks/planning-review.md). The installed
+`app-master` CLI supports `plan new|ready|done`, `roadmap validate|status|next|parallel`
+and `requirements search`. Add `--json` to any command for compact JSON on stdout,
+including `{"error":"..."}` with exit code 1 on failure. Use an explicit
+`--base origin/main` for landing checks. A reviewed item alone cannot unblock work.
+
+```js
+import { roadmapStatus, nextItems, searchRequirements } from '@microwavedev/app-master/planning'
+
+const file = 'planning/roadmap.json'
+const options = { base: 'origin/main' }
+console.log(roadmapStatus(file, options), nextItems(file, options))
+console.log(searchRequirements('export', file))
+```
+
+The synchronous ESM API throws on invalid inputs. Use `createPlan(slug, directory?)`
+for a new draft path, `readJson(file)` to load JSON, `validatePlan(data, { complete })`
+for structural checks and `checkDone(file)` for completion with Git history.
+Validators return the validated input. `validateGraph(data)` checks the graph
+alone and `validateRoadmap(file?)` includes linked plans. `roadmapStatus` returns
+project, resolved base and items. `nextItems` and `parallelItems` accept the
+same arguments and return item arrays. `searchRequirements(query, file?)`
+returns matching requirements from a roadmap or standalone plan. Roadmap paths
+default to planning/roadmap.json.
