@@ -24,6 +24,10 @@ Complete this map before the first mock. Keep it with the brief or plan and reus
 | S2 · Workshop page | Attendee checking a session before travelling | S1 or shared link | Read time, venue and booking details. Cancel a booking | The details need a shareable destination | Open W1 or return to the same date, filter and row in S1 |
 | W1 · Cancel booking dialog | Booked attendee about to release a place | S2 → Cancel booking | Show the session and consequence. Keep or release the place | Another attendee may take the place immediately | Update S2 on success. On dismissal keep the booking and restore focus |
 
+For repeated tasks or entities, add one [reuse decision](ui-design-review.md#decide-component-reuse) beside the affected IDs before layout. Use this pattern and revisit it at implementation.
+
+> IDs, task and entity → approved component, owner and source (or no match) → shared content and behavior → differences in data, actions and permissions by role → reuse unchanged, parameterize, extract a shared part or keep separate, and why.
+
 Add a navigation matrix to the map. Group equivalent pages by ID and split rows when role, entry path, task or width changes the behavior. Record the reason for each exception. Distinguish the structural parent from the actual return target.
 
 | Context and entry | Header | Primary navigation | Current section | Parent | Return or fallback | Reason for exception |
@@ -72,6 +76,8 @@ Send each reviewer only their assignment, neutral builds or captures, audience, 
 ## Second pass and handoff
 
 Only after recording unaided first impressions, reveal the local product decisions, expected outcomes and stability rules. Keep independent visual and UX reports separate. Label a self-check and record any missing independent review.
+
+For shared views, [check component reuse](ui-checks.md#check-component-reuse) across original and new consumers, including access changes.
 
 Run [targeted checks](ui-checks.md) on first use and return with saved state. For each task and size record the starting state, action, expected result and actual observation with evidence, or an explicit gap and reason. Include revision, runtime, failed attempts and recovery. Separate browser evidence, native verification and observed user comprehension.
 

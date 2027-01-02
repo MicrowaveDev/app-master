@@ -33,7 +33,7 @@ const topics = {
   },
   mocks: {
     context: [[mocks, 'Share React views'], [mocks, 'Keep review controls outside the product UI']],
-    review: [[checks, 'Review an interactive mock']]
+    review: [[checks, 'Review an interactive mock'], [checks, 'Check component reuse']]
   }
 }
 

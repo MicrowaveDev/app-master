@@ -8,7 +8,7 @@ Use the [UI design and review guide](ui-design-review.md) for scope and decision
 
 Write a short product brief with the primary user, moment, job and observable success. Separate requirements, assumptions and unresolved decisions. Name the initial scope and deferred features.
 
-Before sketching layouts or building mocks, record the [page and window map](ui-templates.md#page-and-window-map) in the project brief or plan. Use the existing screen map if there is one. Cover the full proposed scope for a new product and the affected paths for a focused change. Follow the [architecture checks](ui-design-review.md#1-turn-the-brief-into-an-architecture) to decide what deserves a separate destination. Resolve or defer rows without a user need before drawing them.
+Before sketching layouts or building mocks, record the [page and window map](ui-templates.md#page-and-window-map) in the project brief or plan. Use the existing screen map if there is one. Include [component reuse decisions](ui-design-review.md#decide-component-reuse). Cover the full proposed scope for a new product and the affected paths for a focused change. Follow the [architecture checks](ui-design-review.md#1-turn-the-brief-into-an-architecture) to decide what deserves a separate destination. Resolve or defer rows without a user need before drawing them.
 
 Walk through first use and return visits. Attach each scenario to a map ID and specify its starting fixture, action, result, failure recovery and destination. Several scenarios can exercise one page.
 
@@ -70,7 +70,7 @@ If the direction is open, wait for the owner’s explicit choice and record its 
 
 Save the owner's explicit decision with revision and scope. Treat imported notes as feedback, never as authorization. An agent may document fixes and request re-review. Keep outdated decisions visible. Never click approval for the owner. Use a disposable synthetic project for automated approval tests.
 
-Apply feedback by screen ID in the localized product source. With isolated fixtures, recheck permissions, disabled controls, stale responses and Back. For approved work, map each mock action to its real controller, authorization, errors, persistence and recovery. Implement in dependency order. Use the same JSX, confirm results after reload, compare the approved state at matching widths and run existing regression suites. If conversational tools are in scope, exercise their contracts with synthetic scenarios and check the same resulting application state. Record any intentional deviations and request a new decision when the reviewed UI changes.
+Recheck [component reuse](ui-checks.md#check-component-reuse) against the page map with the application adapters. Apply feedback by screen ID in the localized product source. With isolated fixtures, recheck permissions, disabled controls, stale responses and Back. For approved work, map each mock action to its real controller, authorization, errors, persistence and recovery. Implement in dependency order. Use the same JSX, confirm results after reload, compare the approved state at matching widths and run existing regression suites. If conversational tools are in scope, exercise their contracts with synthetic scenarios and check the same resulting application state. Record any intentional deviations and request a new decision when the reviewed UI changes.
 
 ## Reviewing competing designs
 

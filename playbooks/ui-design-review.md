@@ -4,7 +4,7 @@ Use this guide before layout and again on the working result. Follow the product
 
 ## Check local product decisions
 
-Read the destination project's instructions, affected flow, decision records and regression tests. Cite the accepted behavior, its reason and the check that protects it. Inspect the shared component and its other uses before changing a local instance. Separate approved decisions from proposals and unmerged work. Flag conflicts or missing evidence for the owner.
+Read the destination project's instructions, affected flow, decision records and regression tests. Cite the accepted behavior, its reason and the check that protects it. Before layout, [decide component reuse](ui-design-review.md#decide-component-reuse) by task, entity and permissions. Inspect approved sources and existing consumers. Pass only permitted data before render. Separate approved decisions from proposals and unmerged work. Flag conflicts or missing evidence for the owner.
 
 Trace first use with defaults and a return with saved state. Name the next action, promised result, nearest failure and what must survive recovery. Use synthetic fixtures and the project's supported sizes and runtimes. Plan to record observed states or an explicit gap for each check.
 
@@ -21,6 +21,14 @@ Describe who arrives, what they already know, what they need now and how they re
 Before designing any mock, write or update the [page and window map](ui-templates.md#page-and-window-map) in the project. Include every proposed page, dialog, sheet, menu and popover in scope. For each, explain what the user needs, which functions belong there and what the user would lose if the step disappeared. A familiar label, an existing route or a matching screen for another role is insufficient justification.
 
 Try the shortest path first. Can a direct action, an inline section or a state of the current page do the job? Keep a separate page when the task needs its own context or a destination people return to. Use a dialog for a decision that must interrupt work and a menu when people need to choose among actions. Give loading, empty and error states their own mock scenarios where useful without automatically adding destinations.
+
+### Decide component reuse
+
+Before drawing a mock and again when moving it into the application, search the approved UI by user task and entity. Inspect the source, owner and current consumers. Record the decision in the [page map](ui-templates.md#page-and-window-map). Reuse unchanged when meaning and interaction match. Parameterize small differences in content or actions. Extract a shared part when existing flows repeat it but surrounding tasks differ. Keep lookalikes separate when their meaning or behavior conflicts. Wait for actual reuse before building a library.
+
+Have each caller enforce its role's business rules and authorize actions. Pass the view the minimum permitted fields and callbacks needed for this task. Filter before rendering, including derived text, tooltips, accessible names and analytics payloads. Permission to view a summary does not authorize mounting an editor or fetching its data. Omit forbidden subtrees entirely. Hiding them with CSS leaves their data and effects in the page. Count a view only when the user sees the content. Mounting alone must never mark it read or emit an impression.
+
+Share localized copy, date and time formatting with explicit time zones, keyboard behavior and accessible semantics. Give each instance unique IDs for labels and descriptions. Scope styles to the component so one consumer cannot restyle another. [Check all consumers](ui-checks.md#check-component-reuse) when adapting a view.
 
 ### Multi-step forms
 

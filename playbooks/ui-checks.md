@@ -57,6 +57,11 @@ When a function moves or disappears, revisit its parent menu, page and entry poi
 - Place a status beside the item it describes. Deliver an update while someone is reading. Check for duplicate signals, movement and unexpected changes of selection.
 - Give independent choices separate controls. Switching a gallery from grid to list should keep the current filter and selection. Make status indicators visually distinct from tabs and buttons.
 
+### Check component reuse
+
+- Capture original consumers before the change. Replay the same scenarios on each original and new consumer in mock and app with matching fixtures, permissions, container widths and devices. Compare against the map, including allowed differences. Try long translations, dates near midnight, keyboard and touch. Preload an offscreen item and verify it remains unread with no impression event until viewed. Render two instances together to catch ID collisions, misplaced focus and leaking styles.
+- Switch role or revoke access while a request is pending. Resolve the old request and navigate Back. Check that restricted data and actions stay absent from view inputs, DOM, accessible names and analytics events. Verify forbidden controls never mount or trigger reads and only the permitted action runs on the intended item.
+
 ### Review an interactive mock
 
 1. Run every React mock directly, including standalone previews. Repeat the same scenario in Studio when available. On mobile and desktop, open the profile, menus, dialogs and recovery states. Tab through the controls and inspect their accessible names. Flag reviewer instructions, test codes, environment notes or simulation controls inside the product, even if hidden in the initial screenshot.
