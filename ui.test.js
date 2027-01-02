@@ -40,7 +40,9 @@ for (const [topic, [context, review]] of Object.entries(topics)) {
         assert.match(text, /actual observation with evidence/)
       }
       assert.match(text, action === 'context' ? /#decide-component-reuse/ : /#check-component-reuse/)
+      if (topic === 'mocks') assert.match(text, /#inspect-controls-while-they-are-open/)
       if (topic === 'mocks' && action === 'review') {
+        assert.match(text, /whole-row hover.*pressed.*keyboard focus.*selection/)
         assert.match(text, /Switch role or revoke access/)
       }
       if (['settings', 'help'].includes(topic)) {

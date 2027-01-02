@@ -70,7 +70,8 @@ When a function moves or disappears, revisit its parent menu, page and entry poi
 4. Repeat as a viewer and an editor. Check that the profile describes the active account and navigation reflects its permissions. Follow a deep link to the second item. Reject a generic dashboard, the first item or another role's controls in place of the requested detail or an access explanation.
 5. Try a sensitive step with a synthetic marker. Verify typing, paste and autofill cannot populate a secret, and success and failure cause no external request. If a discard warning appears, cancel it and verify the draft survives.
 6. Exercise optional effects separately. For example, save an event with “Notify guests” off by default, then repeat with it selected. Check both outcomes in the simulated recipient's view.
-7. Capture the product viewport alone. Include a separate shell screenshot when reviewing Studio itself. Record the scenario and any [boundary violation](from-brief.md#keep-review-controls-outside-the-product-ui) before handoff.
+7. [Test composite rows and choice dialogs](ui-checks.md#inspect-controls-while-they-are-open). Check whole-row hover, pressed feedback, keyboard focus and selection. Try long dates and times at narrow widths, then Escape and focus return.
+8. Capture the product viewport alone. Include a separate shell screenshot when reviewing Studio itself. Record the scenario and any [boundary violation](from-brief.md#keep-review-controls-outside-the-product-ui) before handoff.
 
 ### Walk through a multi-step form
 
@@ -90,7 +91,10 @@ When a function moves or disappears, revisit its parent menu, page and entry poi
 ### Inspect controls while they are open
 
 - Inventory each affected picker, disclosure, selection list and scale. Exercise each distinct control in context, including a second surface for shared components. Capture the closed, open and committed states at the narrowest supported size and on desktop. Include long options, the last item, keyboard focus and the edge of the viewport.
-- Check keyboard and touch selection, cancellation, focus return and retained input. Distinguish hover, focus and selection. A selection must remain clear without color. Verify that an unset value, zero and clearing a value are distinguishable.
+- **One action per target.** For a composite row with one action, move the pointer across its title, details, icon and padding. Give the whole surface one subtle hover highlight. Reserve underlining for inline text links. No lines of text or icons should gain separate underlines or shift. Show pressed feedback only during activation. Keep keyboard focus visible even over a selected row. Mark selection persistently with a cue such as a checkmark that works without color.
+- **Choice dialogs.** Present one list with consistent row padding and separators. Keep only details that help distinguish options. Let each row select its option and avoid a stack of identical action buttons. Keep navigation and Add outside the options. Provide visible, accessibly named Close and, for nested steps, Back controls.
+- **Selection and return.** Try mouse, touch and keyboard. Navigate, add and cancel separately without accidentally selecting a row. Escape should dismiss only the top dialog and preserve prior input. Check that Back restores focus to the originating row and closing returns focus to the opener. Verify that an unset value, zero and clearing a value are distinguishable.
+- **Narrow rows.** Try a long localized date alongside a time at the smallest supported width. Keep the time legible and intact as the date wraps. Check for clipping or overlap with the selection marker. Repeat on [existing consumers](ui-checks.md#check-component-reuse) of the shared row or dialog.
 
 ### Exercise contextual help
 

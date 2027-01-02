@@ -32,9 +32,9 @@ Pin the reviewed package revision and commit the lockfile. In a separate preview
 
 ### Share React views
 
-Before any mock, justify each destination and list its functions in the [page and window map](ui-templates.md#page-and-window-map). Register stable screen IDs. Cover success and recoverable failure, including empty, pending, permission, conflict and retry states where relevant. Import the same JSX and styles in preview and product. Pass display data, localized labels, slots and callbacks as props. Keep transport, authorization and storage in adapters.
+Before mocks, [map each page and window](ui-templates.md#page-and-window-map), its purpose and functions. Use stable screen IDs. Cover success, recoverable failure and relevant empty, pending, permission, conflict and retry states. Share JSX and styles across preview and product. Pass display data, localized labels, slots and callbacks as props. Keep transport, authorization and storage in adapters. [Check rows and pickers](ui-checks.md#inspect-controls-while-they-are-open).
 
-Call `createMockReact(React)` once in the preview module. Give `usePreview` a pure synthetic seed, key the draft subtree by revision and bind cancellable reads and saves through `NetworkProvider` with a mock adapter. Keep navigation local. Disable analytics, real account access and external writes. Keep production independent of preview entries, fixtures, role simulation and Studio.
+Call `createMockReact(React)` once per preview module. Give `usePreview` a pure synthetic seed, key the draft subtree by revision and bind cancellable reads and saves through `NetworkProvider` with a mock adapter. Keep navigation local. Disable analytics, real account access and external writes. Exclude preview entries, fixtures, role simulation and Studio from production.
 
 ## 3. Wire review
 
